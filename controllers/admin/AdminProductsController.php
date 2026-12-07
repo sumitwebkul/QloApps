@@ -1754,7 +1754,7 @@ class AdminProductsControllerCore extends AdminController
 
     public function ajaxProcessUpdateImagePosition()
     {
-        if ($this->tabAccess['edit'] === '0') {
+        if ($this->tabAccess['edit'] !== 1) {
             return die(json_encode(array('error' => $this->l('You do not have the right permission'))));
         }
         $res = false;
@@ -1777,7 +1777,7 @@ class AdminProductsControllerCore extends AdminController
 
     public function ajaxProcessUpdateCover()
     {
-        if ($this->tabAccess['edit'] === '0') {
+        if ($this->tabAccess['edit'] !== 1) {
             return die(json_encode(array('error' => $this->l('You do not have the right permission'))));
         }
         Image::deleteCover((int)Tools::getValue('id_product'));
@@ -1796,7 +1796,7 @@ class AdminProductsControllerCore extends AdminController
 
     public function ajaxProcessDeleteProductImage()
     {
-        if ($this->tabAccess['edit'] === '0') {
+        if ($this->tabAccess['edit'] !== 1) {
             return die(json_encode(array('error' => $this->l('You do not have the right permission'))));
         }
         $this->display = 'content';
@@ -4577,7 +4577,7 @@ class AdminProductsControllerCore extends AdminController
     {
         $files = array();
         $image_uploader = new HelperImageUploader('file');
-        if ($this->tabAccess['edit'] === '0') {
+        if ($this->tabAccess['edit'] !== 1) {
             $files[0]['name'] = $this->l('Error');
             $files[0]['error'] = Tools::displayError('You do not have the right permission.');
         } else {
@@ -4927,7 +4927,7 @@ class AdminProductsControllerCore extends AdminController
 
     public function ajaxProcessProductQuantity()
     {
-        if ($this->tabAccess['edit'] === '0') {
+        if ($this->tabAccess['edit'] !== 1) {
             return die(json_encode(array('error' => $this->l('You do not have the right permission'))));
         }
         if (!Tools::getValue('actionQty')) {
