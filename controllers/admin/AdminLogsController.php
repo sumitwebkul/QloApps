@@ -106,6 +106,12 @@ class AdminLogsControllerCore extends AdminController
 
     public function processDelete()
     {
+        if ($this->tabAccess['delete'] !== 1) {
+            $this->errors[] = Tools::displayError('You do not have permission to delete this.');
+
+            return false;
+        }
+
         if (PrestaShopLogger::eraseAllLogs()) {
             Tools::redirectAdmin(Context::getContext()->link->getAdminLink('AdminLogs'));
         }

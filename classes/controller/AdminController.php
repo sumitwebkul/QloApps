@@ -3323,7 +3323,22 @@ class AdminControllerCore extends Controller
                 $this->errors[] = Tools::displayError('You do not have permission to edit this.');
             }
         } elseif (Tools::getValue('action') && method_exists($this, 'process'.ucfirst(Tools::toCamelCase(Tools::getValue('action'))))) {
-            $this->action = Tools::getValue('action');
+            // Requested action must be allowed by the employee's permissions on this page
+            $requestedAction = Tools::toCamelCase(Tools::getValue('action'));
+            if (preg_match('/^(delete|remove|bulkDelete)/i', $requestedAction)) {
+                $requiredRight = 'delete';
+            } elseif (preg_match('/^(add|create|new|save|update|edit|change|status|toggle|set|duplicate|position|upload|import|send|generate|reset|process|submit|bulk)/i', $requestedAction)) {
+                $requiredRight = 'edit';
+            } else {
+                $requiredRight = 'view';
+            }
+
+            // Module controllers are responsible for the permission checks of their own actions
+            if ($this instanceof ModuleAdminController || $this->tabAccess[$requiredRight] === 1) {
+                $this->action = Tools::getValue('action');
+            } else {
+                $this->errors[] = Tools::displayError('You do not have permission to perform this action.');
+            }
         } elseif (Tools::isSubmit('submitFields') && $this->required_database && $this->tabAccess['add'] === 1 && $this->tabAccess['delete'] === 1) {
             $this->action = 'update_fields';
         } elseif (is_array($this->bulk_actions)) {
