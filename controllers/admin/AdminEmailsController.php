@@ -318,7 +318,7 @@ class AdminEmailsControllerCore extends AdminController
             die(Tools::displayError('This functionality has been disabled.'));
         }
         /* PrestaShop demo mode */
-        if ($this->tabAccess['view'] === 1) {
+        if ($this->tabAccess['edit'] === 1) {
             $smtpChecked = (trim(Tools::getValue('mailMethod')) == 'smtp');
             $smtpServer = Tools::getValue('smtpSrv');
             $content = html_entity_decode(urldecode(Tools::getValue('testMsg')));
@@ -328,7 +328,14 @@ class AdminEmailsControllerCore extends AdminController
             $from = Configuration::get('PS_SHOP_EMAIL');
             $smtpLogin = Tools::getValue('smtpLogin');
             $smtpPassword = Tools::getValue('smtpPassword');
-            $smtpPassword = (!empty($smtpPassword)) ? urldecode($smtpPassword) : Configuration::get('PS_MAIL_PASSWD');
+            if (!empty($smtpPassword)) {
+                $smtpPassword = urldecode($smtpPassword);
+            } elseif ($smtpServer === Configuration::get('PS_MAIL_SERVER') && $smtpLogin === Configuration::get('PS_MAIL_USER')) {
+                // The stored password is used only when testing the stored server and login
+                $smtpPassword = Configuration::get('PS_MAIL_PASSWD');
+            } else {
+                $smtpPassword = '';
+            }
             $smtpPassword = str_replace(
                 array('&lt;', '&gt;', '&quot;', '&amp;'),
                 array('<', '>', '"', '&'),
