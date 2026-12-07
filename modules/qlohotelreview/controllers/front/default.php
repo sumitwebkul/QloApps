@@ -67,6 +67,17 @@ class QloHotelReviewDefaultModuleFrontController extends ModuleFrontController
             $this->ajaxDie(json_encode(array('status' => false, 'errors' => $errors)));
         }
 
+        // The review must be for a hotel of the order
+        if (Validate::isLoadedObject($objHotel)
+            && (int) HotelBookingDetail::getIdHotelByIdOrder((int) $objOrder->id) !== (int) $objHotel->id
+        ) {
+            $errors['general'][] = $objModule->l('Invalid hotel ID.', 'default');
+        }
+
+        if (!Validate::isUnsignedInt($ratingOverall) || (int) $ratingOverall > 5) {
+            $errors['general'][] = $objModule->l('Invalid rating.', 'default');
+        }
+
         if (!$subject) {
             $errors['by_key']['subject'] = $objModule->l('This field can not be empty.', 'default');
         } elseif(!Validate::isGenericName($subject)) {
