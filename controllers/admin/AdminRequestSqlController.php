@@ -211,7 +211,11 @@ class AdminRequestSqlControllerCore extends AdminController
         }
 
         $view = array();
-        if ($results = Db::getInstance()->executeS($obj->sql)) {
+        $request_sql_check = new RequestSql();
+        $parser_check = $request_sql_check->parsingSql($obj->sql);
+        $is_valid_request = $request_sql_check->validateParser($parser_check, false, $obj->sql)
+            && !count($request_sql_check->error_sql);
+        if ($is_valid_request && ($results = Db::getInstance()->executeS($obj->sql))) {
             foreach (array_keys($results[0]) as $key) {
                 $tab_key[] = $key;
             }
@@ -236,7 +240,7 @@ class AdminRequestSqlControllerCore extends AdminController
 
     public function _childValidation()
     {
-        if (Tools::getValue('submitAdd'.$this->table) && $sql = Tools::getValue('sql')) {
+        if ($sql = Tools::getValue('sql')) {
             $request_sql = new RequestSql();
             $parser = $request_sql->parsingSql($sql);
             $validate = $request_sql->validateParser($parser, false, $sql);
