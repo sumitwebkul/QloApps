@@ -58,6 +58,20 @@ class AdminHotelRoomsBookingController extends ModuleAdminController
     {
         parent::init();
 
+        // A requested hotel must be one of the hotels the employee has access to
+        if (($requestedHotel = (int) Tools::getValue('id_hotel'))
+            && !in_array($requestedHotel, (array) HotelBranchInformation::getProfileAccessedHotels($this->context->employee->id_profile, 1, 1))
+        ) {
+            if (Tools::getValue('ajax')) {
+                die(json_encode(array(
+                    'success' => false,
+                    'hasError' => true,
+                    'errors' => array(Tools::displayError('You do not have permission to view this.')),
+                )));
+            }
+            unset($_GET['id_hotel'], $_POST['id_hotel'], $_REQUEST['id_hotel']);
+        }
+
         if (isset($this->context->cookie->id_cart)) {
             $objCart = new Cart($this->context->cookie->id_cart);
             if (Validate::isLoadedObject($objCart) && !$objCart->orderExists()) {
@@ -113,6 +127,7 @@ class AdminHotelRoomsBookingController extends ModuleAdminController
 
     public function postProcess()
     {
+        $accessedHotels = (array) HotelBranchInformation::getProfileAccessedHotels($this->context->employee->id_profile, 1, 1);
         $objHotelBranchInformation = new HotelBranchInformation();
         $hotelBranchesInfo = $objHotelBranchInformation->hotelBranchesInfo(false, 1);
         // filter hotels as per accessed hotels
@@ -218,7 +233,10 @@ class AdminHotelRoomsBookingController extends ModuleAdminController
                     if (Validate::isLoadedObject($objRoomInfo = new HotelRoomInformation($idRoomToReallocate))) {
                         if ($objRoomInfo->id_product != $idNewRoomType) {
                             $this->errors[] = $this->l('Invalid room selected for reallocation.');
-                        } elseif (!Validate::isLoadedObject($objHotelBooking = new HotelBookingDetail($idHtlBookingFrom))) {
+                        } elseif (!Validate::isLoadedObject($objHotelBooking = new HotelBookingDetail($idHtlBookingFrom))
+                            || !in_array($objHotelBooking->id_hotel, $accessedHotels)
+                            || (int) $objHotelBooking->id_order !== (int) $idOrder
+                        ) {
                             $this->errors[] = $this->l('Invalid booking found for reallocation.');
                         } elseif (!$availableRooms = $objBookingDetail->getAvailableRoomsForReallocation(
                             $objHotelBooking->date_from,
@@ -264,6 +282,11 @@ class AdminHotelRoomsBookingController extends ModuleAdminController
                 } else {
                     if (!Validate::isLoadedObject($objHotelBookingTo = new HotelBookingDetail($idHtlBookingToSwap))) {
                         $this->errors[] = $this->l('Please select a room to swap with this room booking.');
+                    } elseif (!in_array($objHotelBooking->id_hotel, $accessedHotels)
+                        || !in_array($objHotelBookingTo->id_hotel, $accessedHotels)
+                        || (int) $objHotelBooking->id_order !== (int) $idOrder
+                    ) {
+                        $this->errors[] = $this->l('Selected room is not available to swap.');
                     } else {
                         if ($availableRooms = $objHotelBooking->getAvailableRoomsForSwapping(
                             $objHotelBooking->date_from,
@@ -1034,7 +1057,9 @@ public function ajaxProcessGetCalenderData()
         // if room type id is present in the ajax request or not
         if ($idNewRoomType) {
             // validate the booking is valid or not
-            if (Validate::isLoadedObject($objHotelBooking = new HotelBookingDetail($idHotelBooking))) {
+            if (Validate::isLoadedObject($objHotelBooking = new HotelBookingDetail($idHotelBooking))
+                && in_array($objHotelBooking->id_hotel, (array) HotelBranchInformation::getProfileAccessedHotels($this->context->employee->id_profile, 1, 1))
+            ) {
                 $result['success'] = 1;
                 // if room is changing in the reallocation
                 if ($objHotelBooking->id_product != $idNewRoomType) {
@@ -1079,7 +1104,12 @@ public function ajaxProcessGetCalenderData()
     {
         // set modal details
         $response['hasError'] = 1;
-        if (Validate::isLoadedObject($objOrder = new Order(Tools::getValue('id_order')))) {
+        if (Validate::isLoadedObject($objOrder = new Order(Tools::getValue('id_order')))
+            && !array_diff(
+                array_column((array) (new HotelBookingDetail())->getBookingDataByOrderId((int) $objOrder->id), 'id_hotel'),
+                (array) HotelBranchInformation::getProfileAccessedHotels($this->context->employee->id_profile, 1, 1)
+            )
+        ) {
             $htlOrderStatus = HotelBookingDetail::getAllHotelOrderStatus();
             $this->context->smarty->assign(
                 array(
