@@ -1613,6 +1613,9 @@ class AdminTranslationsControllerCore extends AdminController
         // Save each mail content
         foreach ($arr_mail_content as $group_name => $all_content) {
             foreach ($all_content as $type_content => $mails) {
+                if (!in_array($type_content, array('html', 'txt'), true)) {
+                    throw new PrestaShopException(Tools::displayError('Invalid mail type.'));
+                }
                 foreach ($mails as $mail_name => $content) {
                     $module_name = false;
                     $module_name_pipe_pos = stripos($mail_name, '|');
@@ -1622,9 +1625,9 @@ class AdminTranslationsControllerCore extends AdminController
                             throw new PrestaShopException(sprintf(Tools::displayError('Invalid module name "%s"'), Tools::safeOutput($module_name)));
                         }
                         $mail_name = substr($mail_name, $module_name_pipe_pos + 1);
-                        if (!Validate::isTplName($mail_name)) {
-                            throw new PrestaShopException(sprintf(Tools::displayError('Invalid mail name "%s"'), Tools::safeOutput($mail_name)));
-                        }
+                    }
+                    if (!Validate::isTplName($mail_name)) {
+                        throw new PrestaShopException(sprintf(Tools::displayError('Invalid mail name "%s"'), Tools::safeOutput($mail_name)));
                     }
 
                     if ($type_content == 'html') {
