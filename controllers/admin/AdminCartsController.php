@@ -1015,6 +1015,41 @@ class AdminCartsControllerCore extends AdminController
         $this->ajaxDie(json_encode($this->ajaxReturnVars()));
     }
 
+    /**
+     * Check that the employee can edit the cart and the given room booking belongs to that cart.
+     * Hotel restricted profiles also need access to every hotel of the cart.
+     *
+     * @param int $idCart
+     * @param int $idBookingData
+     *
+     * @return bool
+     */
+    protected function canEditCartBooking($idCart, $idBookingData = 0)
+    {
+        if ($this->tabAccess['edit'] !== 1 || !(int) $idCart) {
+            return false;
+        }
+
+        $objHotelCartBookingData = new HotelCartBookingData();
+        $cartRooms = $objHotelCartBookingData->getCartCurrentDataByCartId((int) $idCart);
+        if (!$cartRooms) {
+            return false;
+        }
+
+        $isBookingInCart = !$idBookingData;
+        $accessedHotels = (array) HotelBranchInformation::getProfileAccessedHotels($this->context->employee->id_profile, 1, 1);
+        foreach ($cartRooms as $cartRoom) {
+            if (!in_array($cartRoom['id_hotel'], $accessedHotels)) {
+                return false;
+            }
+            if ($idBookingData && (int) $cartRoom['id'] === (int) $idBookingData) {
+                $isBookingInCart = true;
+            }
+        }
+
+        return $isBookingInCart;
+    }
+
     public function ajaxProcessUpdateProductPrice()
     {
         $params = Tools::getValue('params');
@@ -1036,7 +1071,7 @@ class AdminCartsControllerCore extends AdminController
             $price = Tools::ps_round($price/$currency->conversion_rate, 6);
         }
 
-        if ($this->tabAccess['edit'] === 1) {
+        if ($this->canEditCartBooking($id_cart, $id_booking_data)) {
             Cache::clean('getContextualValue_*');
             HotelRoomTypeFeaturePricing::deleteFeaturePrices($id_cart, $id_product, $id_room, $date_from, $date_to);
             HotelRoomTypeFeaturePricing::createRoomTypeFeaturePrice(
@@ -1086,7 +1121,7 @@ class AdminCartsControllerCore extends AdminController
 
         $this->context->cart = new Cart($idCart);
 
-        if ($this->tabAccess['edit'] === 1) {
+        if ($this->canEditCartBooking($idCart, $idBookingData)) {
             // validate occupancy is correct
             $hasError = false;
             if (is_array($occupancy)) {
