@@ -377,7 +377,9 @@ class AdminOrderRefundRequestsController extends ModuleAdminController
         if (Tools::isSubmit('submitRefundReqBookings') || Tools::isSubmit('submitRefundReqBookingsAndStay')) {
             $idOrderReturn = Tools::getValue('id_order_return');
             $idsReturnDetail = Tools::getValue('id_order_return_detail');
-            if (Validate::isLoadedObject($objOrderReturn = new OrderReturn($idOrderReturn))) {
+            if ($this->tabAccess['edit'] !== 1) {
+                $this->errors[] = $this->l('You do not have permission to edit this.');
+            } elseif (Validate::isLoadedObject($objOrderReturn = new OrderReturn($idOrderReturn))) {
                 $objOrder = new Order($objOrderReturn->id_order);
                 $orderTotalPaid = $objOrder->getTotalPaid();
 
