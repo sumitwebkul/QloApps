@@ -582,7 +582,10 @@ class OrderDetailControllerCore extends FrontController
                 if ($idsHtlBooking) {
                     foreach ($idsHtlBooking as $idHtlBooking) {
                         $objHotelBookingDetail = new HotelBookingDetail($idHtlBooking);
-                        if ($objHotelBookingDetail->id_customer != $objOrder->id_customer) {
+                        if (!Validate::isLoadedObject($objHotelBookingDetail)
+                            || $objHotelBookingDetail->id_customer != $objOrder->id_customer
+                            || (int) $objHotelBookingDetail->id_order !== (int) $objOrder->id
+                        ) {
                             $this->errors[] = Tools::displayError('Something went wrong. Please try later.');
                             break;
                         }
