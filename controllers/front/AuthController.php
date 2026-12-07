@@ -438,7 +438,8 @@ class AuthControllerCore extends FrontController
 
             if (!Tools::getValue('is_new_customer', 1)) {
                 if (Validate::isEmail($email = Tools::getValue('email'))
-                    && $idCustomer = Customer::customerExists(Tools::getValue('email'), true, false)
+                    && ($idCustomer = Customer::customerExists(Tools::getValue('email'), true, false))
+                    && (int) $idCustomer === (int) $this->context->cookie->id_customer
                 ) {
                     $customer = new Customer($idCustomer);
                 }
@@ -586,7 +587,9 @@ class AuthControllerCore extends FrontController
 
             if (!count($this->errors)) {
                 if (!Tools::getValue('is_new_customer', 1)) {
-                    if ($idCustomer = Customer::customerExists(Tools::getValue('email'), true, false)) {
+                    if (($idCustomer = Customer::customerExists(Tools::getValue('email'), true, false))
+                        && (int) $idCustomer === (int) $this->context->cookie->id_customer
+                    ) {
                         if ($idAddress = Customer::getCustomerIdAddress($idCustomer)) {
                             $address = new Address($idAddress);
                         }
