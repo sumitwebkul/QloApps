@@ -35,8 +35,16 @@ include(_PS_ADMIN_DIR_.'/../config/config.inc.php');
  */
 Tools::displayFileAsDeprecated();
 
-if (!Context::getContext()->employee->id) {
+if (!Context::getContext()->employee->id || !Context::getContext()->employee->isLoggedBack()) {
     Tools::redirectAdmin('index.php?controller=AdminLogin');
+}
+
+$pdf_orders_access = Profile::getProfileAccess(
+    Context::getContext()->employee->id_profile,
+    (int) Tab::getIdFromClassName('AdminOrders')
+);
+if ((int) $pdf_orders_access['view'] !== 1) {
+    die(Tools::displayError('You do not have permission to view this.'));
 }
 
 $function_array = array(
