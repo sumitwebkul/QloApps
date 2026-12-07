@@ -1715,6 +1715,8 @@ class AdminOrdersControllerCore extends AdminController
 
     public function postProcess()
     {
+        $accessedHotels = (array) HotelBranchInformation::getProfileAccessedHotels($this->context->employee->id_profile, 1, 1);
+
         // Process reallocation of rooms
         if (Tools::isSubmit('realloc_allocated_rooms')) {
             if ($this->tabAccess['edit'] === 1) {
@@ -1731,6 +1733,10 @@ class AdminOrdersControllerCore extends AdminController
                         if ($objRoomInfo->id_product != $idNewRoomType) {
                             $this->errors[] = $this->l('Invalid room selected for reallocation.');
                         } elseif (!Validate::isLoadedObject($objHotelBooking = new HotelBookingDetail($idHtlBookingFrom))) {
+                            $this->errors[] = $this->l('Invalid booking found for reallocation.');
+                        } elseif ((int) $objHotelBooking->id_order !== (int) $idOrder
+                            || !in_array($objHotelBooking->id_hotel, $accessedHotels)
+                        ) {
                             $this->errors[] = $this->l('Invalid booking found for reallocation.');
                         } elseif (!$availableRooms = $objBookingDetail->getAvailableRoomsForReallocation(
                             $objHotelBooking->date_from,
@@ -1792,6 +1798,11 @@ class AdminOrdersControllerCore extends AdminController
                 } else {
                     if (!Validate::isLoadedObject($objHotelBookingTo = new HotelBookingDetail($idHtlBookingToSwap))) {
                         $this->errors[] = $this->l('Please select a room to swap with this room booking.');
+                    } elseif ((int) $objHotelBooking->id_order !== (int) $idOrder
+                        || !in_array($objHotelBooking->id_hotel, $accessedHotels)
+                        || !in_array($objHotelBookingTo->id_hotel, $accessedHotels)
+                    ) {
+                        $this->errors[] = $this->l('Selected room is not available to swap.');
                     } else {
                         if ($availableRooms = $objHotelBooking->getAvailableRoomsForSwapping(
                             $objHotelBooking->date_from,
