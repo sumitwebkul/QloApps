@@ -484,7 +484,7 @@ class AdminSearchControllerCore extends AdminController
                     if (count($customerOrders)) {
                         foreach($customerOrders as $order) {
                             $idHotel = HotelBookingDetail::getIdHotelByIdOrder($order['id_order']);
-                            if (!in_array($idHotel, $accessibleHotels)) {
+                            if (in_array($idHotel, $accessibleHotels)) {
                                 $customerBelongsToHotel += 1;
                             }
                         }
