@@ -469,7 +469,64 @@ class AdminEmployeesControllerCore extends AdminController
             }
         }
 
+        if (!$this->canModifySelectedEmployees()) {
+            return false;
+        }
+
         return parent::processBulkDelete();
+    }
+
+    /**
+     * Disable multiple employees after checking that every selected employee can be modified
+     *
+     * @return bool
+     */
+    protected function processBulkDisableSelection()
+    {
+        if (!$this->canModifySelectedEmployees()) {
+            return false;
+        }
+
+        return parent::processBulkDisableSelection();
+    }
+
+    /**
+     * Check that none of the selected employees is the current employee, the last super admin
+     * or a super admin account while the current employee is not a super admin.
+     *
+     * @return bool
+     */
+    protected function canModifySelectedEmployees()
+    {
+        if (!is_array($this->boxes) || empty($this->boxes)) {
+            return true;
+        }
+
+        foreach ($this->boxes as $idEmployee) {
+            $objEmployee = new Employee((int) $idEmployee);
+            if (!Validate::isLoadedObject($objEmployee)) {
+                continue;
+            }
+
+            if ((int) $this->context->employee->id == (int) $objEmployee->id) {
+                $this->errors[] = Tools::displayError('You cannot disable or delete your own account.');
+                return false;
+            }
+
+            if ($objEmployee->isLastAdmin()) {
+                $this->errors[] = Tools::displayError('You cannot disable or delete the administrator account.');
+                return false;
+            }
+
+            if ($objEmployee->id_profile == _PS_ADMIN_PROFILE_
+                && $this->context->employee->id_profile != _PS_ADMIN_PROFILE_
+            ) {
+                $this->errors[] = Tools::displayError('You do not have permission to modify an administrator account.');
+                return false;
+            }
+        }
+
+        return true;
     }
 
     protected function canModifyEmployee()
