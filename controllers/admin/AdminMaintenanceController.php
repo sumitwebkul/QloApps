@@ -81,6 +81,12 @@ class AdminMaintenanceControllerCore extends AdminController
     public function postProcess()
     {
         if (Tools::isSubmit('submitOptionsconfiguration')) {
+            if ($this->tabAccess['edit'] !== 1) {
+                $this->errors[] = Tools::displayError('You do not have permission to edit this.');
+
+                return;
+            }
+
             $shopEnable = Tools::getValue('PS_SHOP_ENABLE');
             $allowEmp = Tools::getValue('PS_ALLOW_EMP');
             $allowEmpMaxAttempts = trim(Tools::getValue('PS_ALLOW_EMP_MAX_ATTEMPTS'));
