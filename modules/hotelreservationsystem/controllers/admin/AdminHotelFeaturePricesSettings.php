@@ -480,6 +480,19 @@ class AdminHotelFeaturePricesSettingsController extends ModuleAdminController
             $this->errors[] = $this->l('Please select at least one room type for creating multiple price rules.');
         }
 
+        // Selected room types must belong to hotels the employee has access to
+        if ($roomTypeIds && !$this->errors) {
+            $accessedHotels = (array) HotelBranchInformation::getProfileAccessedHotels($this->context->employee->id_profile, 1, 1);
+            $objHotelRoomType = new HotelRoomType();
+            foreach ($roomTypeIds as $idRoomTypeToCheck) {
+                $roomTypeInfo = $objHotelRoomType->getRoomTypeInfoByIdProduct((int) $idRoomTypeToCheck);
+                if (!$roomTypeInfo || !in_array($roomTypeInfo['id_hotel'], $accessedHotels)) {
+                    $this->errors[] = $this->l('Invalid room type selected.');
+                    break;
+                }
+            }
+        }
+
         if ($roomTypeIds && !$this->errors) {
             foreach ($roomTypeIds as $idRoomType) {
                 $objProduct = new Product((int) $idRoomType);
