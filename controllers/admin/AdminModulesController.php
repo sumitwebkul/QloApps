@@ -457,7 +457,11 @@ class AdminModulesControllerCore extends AdminController
 
     protected function recursiveDeleteOnDisk($dir)
     {
-        if (strpos(realpath($dir), realpath(_PS_MODULE_DIR_)) === false) {
+        $realDir = realpath($dir);
+        $realModuleDir = realpath(_PS_MODULE_DIR_);
+        if ($realDir === false || $realModuleDir === false
+            || strpos($realDir, rtrim($realModuleDir, '/\\').DIRECTORY_SEPARATOR) !== 0
+        ) {
             return;
         }
         if (is_dir($dir)) {
@@ -1774,8 +1778,10 @@ class AdminModulesControllerCore extends AdminController
         $response = array(
             'success' => false,
         );
-        if ($moduleName = Tools::getValue('module_name')) {
-            if ($module = Module::getInstanceByName($moduleName)) {
+        if (($moduleName = Tools::getValue('module_name')) && Validate::isModuleName($moduleName)) {
+            if ($this->tabAccess['add'] !== 1) {
+                $this->errors[] = $this->l('You do not have permission to install modules.');
+            } elseif ($module = Module::getInstanceByName($moduleName)) {
                 if (!Module::isInstalled($module->name)) {
                     if ($response['success'] = $module->install()) {
                         $response['msg'] = $this->l('Module installed successfully');
@@ -1806,7 +1812,12 @@ class AdminModulesControllerCore extends AdminController
             'success' => false
         );
         $process = Tools::getValue('process');
-        if ($moduleName = Tools::getValue('module_name')) {
+        $requiredRight = ($process == 'delete' || $process == 'uninstall') ? 'delete' : 'edit';
+        if (!($moduleName = Tools::getValue('module_name')) || !Validate::isModuleName($moduleName)) {
+            $this->errors[] = $this->l('Invalid module provided');
+        } elseif ($this->tabAccess[$requiredRight] !== 1) {
+            $this->errors[] = $this->l('You do not have permission to perform this action.');
+        } else {
             if($process == 'disable') {
                 if ($module = Module::getInstanceByName($moduleName)) {
                     if (Module::isInstalled($module->name)) {
@@ -1849,7 +1860,11 @@ class AdminModulesControllerCore extends AdminController
         $response = array(
             'success' => false
         );
-        if ($moduleName = Tools::getValue('module_name')) {
+        if (!($moduleName = Tools::getValue('module_name')) || !Validate::isModuleName($moduleName)) {
+            $this->errors[] = $this->l('Invalid module provided');
+        } elseif ($this->tabAccess['edit'] !== 1) {
+            $this->errors[] = $this->l('You do not have permission to update modules.');
+        } else {
             if ($module = Module::getInstanceByName($moduleName)) {
                 if ($installed = Module::getModuleInstallVersion($module->name)) {
                     $module->installed = (bool)$installed;
