@@ -23,10 +23,30 @@
 
 class AdminBookingDocumentController extends ModuleAdminController
 {
+    /**
+     * Send the requested booking document to the employee
+     */
     public function processGetDocument()
     {
         $idHtlBookingDocument = (int) Tools::getValue('id_document');
         $objHotelBookingDocument = new HotelBookingDocument($idHtlBookingDocument);
+        // The employee must be able to view orders and have access to the hotel of the booking
+        $canAccessDocument = false;
+        if (Validate::isLoadedObject($objHotelBookingDocument)) {
+            $access = Profile::getProfileAccess(
+                $this->context->employee->id_profile,
+                (int) Tab::getIdFromClassName('AdminOrders')
+            );
+            $objHotelBookingDetail = new HotelBookingDetail((int) $objHotelBookingDocument->id_htl_booking);
+            $canAccessDocument = (int) $access['view'] === 1
+                && Validate::isLoadedObject($objHotelBookingDetail)
+                && in_array($objHotelBookingDetail->id_hotel, (array) HotelBranchInformation::getProfileAccessedHotels($this->context->employee->id_profile, 1, 1));
+        }
+        if (Validate::isLoadedObject($objHotelBookingDocument) && !$canAccessDocument) {
+            header('HTTP/1.1 403 Forbidden');
+            header('Status: 403 Forbidden');
+            exit;
+        }
         if (Validate::isLoadedObject($objHotelBookingDocument)) {
             Hook::exec('actionDownloadBookingDocument', array('attachment' => &$objHotelBookingDocument));
 
