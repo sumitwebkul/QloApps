@@ -176,12 +176,14 @@ class AdminHotelRoomModuleSettingController extends ModuleAdminController
                 if (!in_array($roomTypeInfo['id_hotel'], $idsHotel)) {
                     $this->tabAccess['edit'] = 0;
                     $this->tabAccess['view'] = 0;
+                    $this->tabAccess['delete'] = 0;
                 }
             }
         } else {
             if ($this->loadObject(true) && $this->object->id) {
                 $this->tabAccess['view'] =0;
                 $this->tabAccess['edit'] =0;
+                $this->tabAccess['delete'] =0;
             }
         }
     }
@@ -325,7 +327,10 @@ class AdminHotelRoomModuleSettingController extends ModuleAdminController
             if ($objRoomBlock->checkRoomTypeAlreadySelected($idProduct, $idRoomBlock)) {
                 $this->errors[] = $this->l('This Room Type is already selected.');
             }
-            if (Validate::isLoadedObject($objProduct = new Product($idProduct))) {
+            $roomTypeInfo = (new HotelRoomType())->getRoomTypeInfoByIdProduct((int) $idProduct);
+            if (!$roomTypeInfo || !in_array($roomTypeInfo['id_hotel'], (array) HotelBranchInformation::getProfileAccessedHotels($this->context->employee->id_profile, 1, 1))) {
+                $this->errors[] = $this->l('Please enter valid room type.');
+            } elseif (Validate::isLoadedObject($objProduct = new Product($idProduct))) {
                 if ($active && !$objProduct->active) {
                     $this->errors[] = $this->l(
                         'Hotel room block can not be active because selected room type is not active'
