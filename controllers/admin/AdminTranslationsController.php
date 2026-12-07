@@ -738,7 +738,9 @@ class AdminTranslationsControllerCore extends AdminController
             }
 
             // Assignation
-            if (preg_match('/^\$'.preg_quote($global, '/').'\[\''._PS_TRANS_PATTERN_.'\'\]\s*=\s*\''._PS_TRANS_PATTERN_.'\'\s*;$/i', $line)) {
+            // Both key and value must be a single complete single-quoted string literal
+            $stringLiteral = '\'(?:[^\'\\\\]|\\\\.)*\'';
+            if (preg_match('/^\$'.preg_quote($global, '/').'\['.$stringLiteral.'\]\s*=\s*'.$stringLiteral.'\s*;$/i', $line)) {
                 continue;
             }
 
