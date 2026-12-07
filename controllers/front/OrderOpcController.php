@@ -136,7 +136,9 @@ class OrderOpcControllerCore extends ParentOrderController
 
                             if ($idAddressDelivery = Tools::getValue('opc_id_address_delivery')) {
                                 $objAddress = new Address($idAddressDelivery);
-                                if (Validate::isLoadedObject($objAddress)) {
+                                if (Validate::isLoadedObject($objAddress)
+                                    && (int) $objAddress->id_customer === (int) $this->context->customer->id
+                                ) {
 
                                     if (!count($this->errors)) {
                                         $objAddress->phone_mobile = $phone;
