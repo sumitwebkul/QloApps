@@ -47,6 +47,15 @@ if (!isset($cookie->id_employee) || !$cookie->id_employee  || $cookie->id_employ
     die(Tools::displayError());
 }
 
+$employee = Context::getContext()->employee;
+if (!Validate::isLoadedObject($employee) || !$employee->isLoggedBack()) {
+    die(Tools::displayError());
+}
+$stats_access = Profile::getProfileAccess($employee->id_profile, (int) Tab::getIdFromClassName('AdminStats'));
+if ((int) $stats_access['view'] !== 1) {
+    die(Tools::displayError());
+}
+
 if (!Validate::isModuleName($module)) {
     die(Tools::displayError());
 }
@@ -97,6 +106,10 @@ if (!$shop_id) {
     
     
 require_once($module_path);
+
+if (!class_exists($module) || !is_subclass_of($module, 'ModuleGrid')) {
+    die(Tools::displayError());
+}
 
 $grid = new $module();
 $grid->setEmployee($id_employee);
