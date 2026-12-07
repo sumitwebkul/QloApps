@@ -4677,7 +4677,7 @@ class AdminOrdersControllerCore extends AdminController
     public function ajaxProcessAddServiceProductOnOrder()
     {
         // Check tab access is allowed to edit
-        if (!$this->tabAccess['edit'] === 1) {
+        if ($this->tabAccess['edit'] !== 1) {
             die(json_encode(array(
                 'result' => false,
                 'error' => Tools::displayError('You do not have permission to edit this order.')
@@ -5050,7 +5050,7 @@ class AdminOrdersControllerCore extends AdminController
     public function ajaxProcessAddRoomOnOrder()
     {
         // Check tab access is allowed to edit
-        if (!$this->tabAccess['edit'] === 1) {
+        if ($this->tabAccess['edit'] !== 1) {
             die(json_encode(array(
                 'result' => false,
                 'error' => Tools::displayError('You do not have permission to edit this order.')
@@ -5907,7 +5907,7 @@ class AdminOrdersControllerCore extends AdminController
         $objOrder = new Order($idOrder);
         $idProductOption = null;
         $addressTax = new Address($objOrder->id_address_tax, $this->context->language->id);
-        if (!$this->tabAccess['edit'] === 1) {
+        if ($this->tabAccess['edit'] !== 1) {
             $response['status'] = false;
             $response['error'] = Tools::displayError('You do not have permission to edit this order.');
         } elseif (!Validate::isLoadedObject($objOrder)) {
@@ -6356,7 +6356,7 @@ class AdminOrdersControllerCore extends AdminController
     public function ajaxProcessEditRoomOnOrder()
     {
         // Check tab access is allowed to edit
-        if (!$this->tabAccess['edit'] === 1) {
+        if ($this->tabAccess['edit'] !== 1) {
             die(json_encode(array(
                 'result' => false,
                 'error' => Tools::displayError('You do not have permission to edit this order.')
@@ -6820,7 +6820,7 @@ class AdminOrdersControllerCore extends AdminController
         $idOrder = (int) Tools::getValue('id_order');
         $objOrder = new Order($idOrder);
         $editProductInfo = Tools::getValue('edit_product');
-        if (!$this->tabAccess['edit'] === 1) {
+        if ($this->tabAccess['edit'] !== 1) {
             $response['status'] = false;
             $response['error'] = Tools::displayError('You do not have permission to edit this order.');
         } elseif (!Validate::isLoadedObject($objOrder)) {
@@ -7311,7 +7311,7 @@ class AdminOrdersControllerCore extends AdminController
 
         $objOrder = new Order($idOrder);
         $objOrderDetail = new OrderDetail($idOrderDetail);
-        if (!$this->tabAccess['edit'] === 1) {
+        if ($this->tabAccess['edit'] !== 1) {
             $response['status'] = false;
             $response['error'] = Tools::displayError('You do not have permission to edit this order.');
         } elseif (!Validate::isLoadedObject($objOrder)) {
