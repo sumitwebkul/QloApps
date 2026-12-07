@@ -90,6 +90,16 @@ class AdminPdfControllerCore extends AdminController
         if (!Validate::isLoadedObject($order)) {
             die(Tools::displayError('The order cannot be found within your database.'));
         }
+        // the order must not have a booking of a hotel the employee can not access
+        $orderBookings = (new HotelBookingDetail())->getBookingDataByOrderId((int) $order->id);
+        if ($orderBookings
+            && array_diff(
+                array_column($orderBookings, 'id_hotel'),
+                (array) HotelBranchInformation::getProfileAccessedHotels($this->context->employee->id_profile, 1, 1)
+            )
+        ) {
+            die(Tools::displayError('You do not have permission to view this.'));
+        }
 
         $this->generatePDF($order_slip, PDF::TEMPLATE_ORDER_SLIP);
     }
@@ -195,6 +205,16 @@ class AdminPdfControllerCore extends AdminController
         if (!Validate::isLoadedObject($orderPaymentDetail)) {
             die(Tools::displayError('The order payment detail cannot be found.'));
         }
+        // the order must not have a booking of a hotel the employee can not access
+        $orderBookings = (new HotelBookingDetail())->getBookingDataByOrderId((int) $orderPaymentDetail->id_order);
+        if ($orderBookings
+            && array_diff(
+                array_column($orderBookings, 'id_hotel'),
+                (array) HotelBranchInformation::getProfileAccessedHotels($this->context->employee->id_profile, 1, 1)
+            )
+        ) {
+            die(Tools::displayError('You do not have permission to view this.'));
+        }
         $this->generatePDF($orderPaymentDetail, PDF::TEMPLATE_PAYMENT_RECEIPT);
     }
 
@@ -204,6 +224,16 @@ class AdminPdfControllerCore extends AdminController
         $order = new Order((int)$id_order);
         if (!Validate::isLoadedObject($order)) {
             throw new PrestaShopException('Can\'t load Order object');
+        }
+        // the order must not have a booking of a hotel the employee can not access
+        $orderBookings = (new HotelBookingDetail())->getBookingDataByOrderId((int) $order->id);
+        if ($orderBookings
+            && array_diff(
+                array_column($orderBookings, 'id_hotel'),
+                (array) HotelBranchInformation::getProfileAccessedHotels($this->context->employee->id_profile, 1, 1)
+            )
+        ) {
+            die(Tools::displayError('You do not have permission to view this.'));
         }
 
         $order_invoice_collection = $order->getInvoicesCollection();
@@ -216,6 +246,16 @@ class AdminPdfControllerCore extends AdminController
         if (!Validate::isLoadedObject($order_invoice)) {
             throw new PrestaShopException('Can\'t load Order Invoice object');
         }
+        // the order must not have a booking of a hotel the employee can not access
+        $orderBookings = (new HotelBookingDetail())->getBookingDataByOrderId((int) $order_invoice->id_order);
+        if ($orderBookings
+            && array_diff(
+                array_column($orderBookings, 'id_hotel'),
+                (array) HotelBranchInformation::getProfileAccessedHotels($this->context->employee->id_profile, 1, 1)
+            )
+        ) {
+            die(Tools::displayError('You do not have permission to view this.'));
+        }
 
         $this->generatePDF($order_invoice, PDF::TEMPLATE_DELIVERY_SLIP);
     }
@@ -225,6 +265,16 @@ class AdminPdfControllerCore extends AdminController
         $order = new Order((int)$id_order);
         if (!Validate::isLoadedObject($order)) {
             die(Tools::displayError('The order cannot be found within your database.'));
+        }
+        // the order must not have a booking of a hotel the employee can not access
+        $orderBookings = (new HotelBookingDetail())->getBookingDataByOrderId((int) $order->id);
+        if ($orderBookings
+            && array_diff(
+                array_column($orderBookings, 'id_hotel'),
+                (array) HotelBranchInformation::getProfileAccessedHotels($this->context->employee->id_profile, 1, 1)
+            )
+        ) {
+            die(Tools::displayError('You do not have permission to view this.'));
         }
 
         $order_invoice_list = $order->getInvoicesCollection();
@@ -238,6 +288,16 @@ class AdminPdfControllerCore extends AdminController
         if (!Validate::isLoadedObject($order_invoice)) {
             die(Tools::displayError('The order invoice cannot be found within your database.'));
         }
+        // the order must not have a booking of a hotel the employee can not access
+        $orderBookings = (new HotelBookingDetail())->getBookingDataByOrderId((int) $order_invoice->id_order);
+        if ($orderBookings
+            && array_diff(
+                array_column($orderBookings, 'id_hotel'),
+                (array) HotelBranchInformation::getProfileAccessedHotels($this->context->employee->id_profile, 1, 1)
+            )
+        ) {
+            die(Tools::displayError('You do not have permission to view this.'));
+        }
 
         Hook::exec('actionPDFInvoiceRender', array('order_invoice_list' => array($order_invoice)));
         $this->generatePDF($order_invoice, PDF::TEMPLATE_INVOICE);
@@ -248,6 +308,17 @@ class AdminPdfControllerCore extends AdminController
         $idHotelBookingDetail = (int)$idHotelBookingDetail;
         if (!$idHotelBookingDetail || !Validate::isLoadedObject(new HotelBookingDetail($idHotelBookingDetail))) {
             die(Tools::displayError('The hotel booking cannot be found within your database.'));
+        }
+        $objBookingDetail = new HotelBookingDetail($idHotelBookingDetail);
+        // the order must not have a booking of a hotel the employee can not access
+        $orderBookings = (new HotelBookingDetail())->getBookingDataByOrderId((int) $objBookingDetail->id_order);
+        if ($orderBookings
+            && array_diff(
+                array_column($orderBookings, 'id_hotel'),
+                (array) HotelBranchInformation::getProfileAccessedHotels($this->context->employee->id_profile, 1, 1)
+            )
+        ) {
+            die(Tools::displayError('You do not have permission to view this.'));
         }
 
         $pdf = new PDF($idHotelBookingDetail, PDF::TEMPLATE_GUEST_REGISTRATION_FORM, Context::getContext()->smarty);
@@ -261,6 +332,16 @@ class AdminPdfControllerCore extends AdminController
             die(Tools::displayError('The order cannot be found within your database.'));
         }
 
+        // the order must not have a booking of a hotel the employee can not access
+        $orderBookings = (new HotelBookingDetail())->getBookingDataByOrderId((int) $order->id);
+        if ($orderBookings
+            && array_diff(
+                array_column($orderBookings, 'id_hotel'),
+                (array) HotelBranchInformation::getProfileAccessedHotels($this->context->employee->id_profile, 1, 1)
+            )
+        ) {
+            die(Tools::displayError('You do not have permission to view this.'));
+        }
         $objHotelBookingDetail = new HotelBookingDetail();
         $bookingDetails = $objHotelBookingDetail->getBookingDataByOrderId((int)$order->id);
         if (empty($bookingDetails)) {
