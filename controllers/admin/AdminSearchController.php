@@ -80,7 +80,9 @@ class AdminSearchControllerCore extends AdminController
             }
 
             /* Customer */
-            if (!$searchType || $searchType == self::QLO_SEARCH_TYPE_CUSTOMER_BY_NAME || $searchType == self::QLO_SEARCH_TYPE_CUSTOMER_BY_IP) {
+            if ((!$searchType || $searchType == self::QLO_SEARCH_TYPE_CUSTOMER_BY_NAME || $searchType == self::QLO_SEARCH_TYPE_CUSTOMER_BY_IP)
+                && !empty($this->controllerAccess['AdminCustomers'])
+            ) {
                 if (!$searchType || $searchType == self::QLO_SEARCH_TYPE_CUSTOMER_BY_NAME) {
                     /* Handle customer ID */
                     if ($searchType && (int)$this->query && Validate::isUnsignedInt((int)$this->query)) {
@@ -103,7 +105,7 @@ class AdminSearchControllerCore extends AdminController
             }
 
             /* Order */
-            if (!$searchType || $searchType == self::QLO_SEARCH_TYPE_ORDER) {
+            if ((!$searchType || $searchType == self::QLO_SEARCH_TYPE_ORDER) && !empty($this->controllerAccess['AdminOrders'])) {
                 if (Validate::isUnsignedInt(trim($this->query)) && (int)$this->query && ($order = new Order((int)$this->query)) && Validate::isLoadedObject($order)) {
                     if ($searchType == self::QLO_SEARCH_TYPE_ORDER) {
                         Tools::redirectAdmin('index.php?tab=AdminOrders&id_order='.(int)$order->id.'&vieworder'.'&token='.Tools::getAdminTokenLite('AdminOrders'));
@@ -199,6 +201,11 @@ class AdminSearchControllerCore extends AdminController
 
     public function setControllerAccesses()
     {
+        // no access unless the profile has the view right on the page
+        foreach ($this->controllerAccess as $className => $access) {
+            $this->controllerAccess[$className] = 0;
+        }
+
         $sql = 'SELECT a.`view`, t.`class_name` FROM `'._DB_PREFIX_.'access` a
             LEFT JOIN `'._DB_PREFIX_.'tab` t ON (t.`id_tab` = a.`id_tab`)
             WHERE t.`class_name` IN ("'.implode('", "', array_keys($this->controllerAccess)).'")
