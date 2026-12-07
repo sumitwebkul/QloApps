@@ -391,6 +391,13 @@ class AdminOrderRefundRequestsController extends ModuleAdminController
                             if ($idsReturnDetail && count($idsReturnDetail)) {
                                 if ($refundedAmounts) {
                                     foreach ($idsReturnDetail as $idRetDetail) {
+                                        $objCheckReturnDetail = new OrderReturnDetail((int) $idRetDetail);
+                                        if (!Validate::isLoadedObject($objCheckReturnDetail)
+                                            || (int) $objCheckReturnDetail->id_order_return !== (int) $objOrderReturn->id
+                                        ) {
+                                            $this->errors[] = $this->l('Invalid refund request details.');
+                                            break;
+                                        }
                                         if (!isset($refundedAmounts[$idRetDetail]) || !Validate::isPrice($refundedAmounts[$idRetDetail])) {
                                             $this->errors[] = $this->l('Invalid refund amount(s) entered.');
                                         }
