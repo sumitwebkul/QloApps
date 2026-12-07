@@ -3752,9 +3752,15 @@ class AdminProductsControllerCore extends AdminController
     {
         if ($this->tabAccess['edit'] === 1) {
             if ($idRooms = Tools::getValue('selected_room_ids')) {
+                $accessedHotels = (array) HotelBranchInformation::getProfileAccessedHotels($this->context->employee->id_profile, 1, 1);
                 foreach ($idRooms as $idRoom) {
                     $objRoomInfo = new HotelRoomInformation((int)$idRoom);
-                    if ($objRoomInfo->getFutureBookings($idRoom)) {
+                    if (!Validate::isLoadedObject($objRoomInfo)
+                        || !in_array($objRoomInfo->id_hotel, $accessedHotels)
+                        || (int) $objRoomInfo->id_product !== (int) $this->id_object
+                    ) {
+                        $this->errors[] = Tools::displayError('You do not have the permission for this action.');
+                    } elseif ($objRoomInfo->getFutureBookings($idRoom)) {
                         $this->errors[] = sprintf(Tools::displayError('The %s room cannot be deleted as this room contains future booking.'), $objRoomInfo->room_num);
                     } else {
                         $objRoomInfo->delete();
@@ -3787,6 +3793,8 @@ class AdminProductsControllerCore extends AdminController
                 }
                 if (!$id_hotel || !Validate::isUnsignedInt($id_hotel)) {
                     $this->errors[] = Tools::displayError('Please select a hotel.');
+                } elseif (!in_array($id_hotel, (array) HotelBranchInformation::getProfileAccessedHotels($this->context->employee->id_profile, 1, 1))) {
+                    $this->errors[] = Tools::displayError('Please select a hotel.');
                 }
 
                 $this->validateConfigurationPostData();
@@ -3797,6 +3805,12 @@ class AdminProductsControllerCore extends AdminController
                             $objHotelRoomInfo = null;
                             if (isset($roomInfo['id']) && $roomInfo['id']) {
                                 $objHotelRoomInfo = new HotelRoomInformation($roomInfo['id']);
+                                if (!Validate::isLoadedObject($objHotelRoomInfo)
+                                    || (int) $objHotelRoomInfo->id_product !== (int) $id_product
+                                ) {
+                                    $this->errors[] = Tools::displayError('There is some problem while setting room information.');
+                                    break;
+                                }
                             } else {
                                 $objHotelRoomInfo = new HotelRoomInformation();
                             }
@@ -3860,7 +3874,11 @@ class AdminProductsControllerCore extends AdminController
         if ($this->tabAccess['edit'] === 1) {
             $idRoom = Tools::getValue('id');
             $objRoomInfo = new HotelRoomInformation((int) $idRoom);
-            if ($objRoomInfo->getFutureBookings($idRoom)) {
+            if (!Validate::isLoadedObject($objRoomInfo)
+                || !in_array($objRoomInfo->id_hotel, (array) HotelBranchInformation::getProfileAccessedHotels($this->context->employee->id_profile, 1, 1))
+            ) {
+                $this->errors[] = $this->l('You do not have the permission for this action.');
+            } elseif ($objRoomInfo->getFutureBookings($idRoom)) {
                 $this->errors[] = $this->l('This room cannot be deleted as this room contains future booking.');
             }
             if (empty($this->errors)) {
@@ -5383,6 +5401,15 @@ class AdminProductsControllerCore extends AdminController
         $roomsInfo = array();
         if ($this->tabAccess['edit'] === 1) {
             if ($idRooms = Tools::getValue('id_rooms')) {
+                $accessedHotels = (array) HotelBranchInformation::getProfileAccessedHotels($this->context->employee->id_profile, 1, 1);
+                foreach ((array) $idRooms as $idRoomToCheck) {
+                    $objRoomToCheck = new HotelRoomInformation((int) $idRoomToCheck);
+                    if (!Validate::isLoadedObject($objRoomToCheck)
+                        || !in_array($objRoomToCheck->id_hotel, $accessedHotels)
+                    ) {
+                        die(json_encode(array('status' => false, 'errors' => array(Tools::displayError('You do not have the permission for this action.')))));
+                    }
+                }
                 $rowsToHighlight = array();
                 $room = array();
                 $bookedRows = array();
@@ -5764,6 +5791,12 @@ class AdminProductsControllerCore extends AdminController
         $objRoom = new HotelRoomInformation($roomId);
         $idProduct = (int) $objRoom->id_product;
         $idHotel = (int) $objRoom->id_hotel;
+
+        if (!Validate::isLoadedObject($objRoom)
+            || !in_array($objRoom->id_hotel, (array) HotelBranchInformation::getProfileAccessedHotels($this->context->employee->id_profile, 1, 1))
+        ) {
+            die(json_encode(['success' => false, 'message' => $this->l('Invalid room selected.')]));
+        }
 
         if ($mode === 'add') {
             if (!Validate::isLoadedObject($objRoom)) {
