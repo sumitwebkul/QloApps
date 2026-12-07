@@ -7798,8 +7798,41 @@ class AdminOrdersControllerCore extends AdminController
     }
 
     /*By Webkul to delete the rooms added in the cart*/
+    /**
+     * Check that the employee can edit the given cart: edit right is needed, the cart must exist
+     * and, for hotel restricted profiles, all its rooms must belong to accessible hotels.
+     *
+     * @param int $idCart
+     *
+     * @return bool
+     */
+    protected function canEditCart($idCart)
+    {
+        if ($this->tabAccess['edit'] !== 1 || !(int) $idCart) {
+            return false;
+        }
+        if (!Validate::isLoadedObject(new Cart((int) $idCart))) {
+            return false;
+        }
+
+        $accessedHotels = (array) HotelBranchInformation::getProfileAccessedHotels($this->context->employee->id_profile, 1, 1);
+        $objHotelCartBookingData = new HotelCartBookingData();
+        if ($cartRooms = $objHotelCartBookingData->getCartCurrentDataByCartId((int) $idCart)) {
+            foreach ($cartRooms as $cartRoom) {
+                if (!in_array($cartRoom['id_hotel'], $accessedHotels)) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
     public function ajaxProcessDeleteRoomProcess()
     {
+        if (!$this->canEditCart(Tools::getValue('id_cart'))) {
+            die(json_encode(array('status' => 'failed')));
+        }
         $dt_frm = Tools::getValue('date_from');
         $dt_to = Tools::getValue('date_to');
         $cart_id = Tools::getValue('id_cart');
@@ -7832,7 +7865,9 @@ class AdminOrdersControllerCore extends AdminController
             $errors[] = Tools::displayError('Invalid product');
         }
         $cart_id = Tools::getValue('id_cart');
-        if (!Validate::isLoadedObject($objCart = new Cart($cart_id))) {
+        if (!$this->canEditCart($cart_id)) {
+            $errors[] = Tools::displayError('Cart not found');
+        } elseif (!Validate::isLoadedObject($objCart = new Cart($cart_id))) {
             $errors[] = Tools::displayError('Cart not found');
         }
         if (count($errors)) {
@@ -8995,7 +9030,9 @@ class AdminOrdersControllerCore extends AdminController
         $idCartBooking = Tools::getValue('id_cart_booking');
         $qty = Tools::getValue('qty');
 
-        if (Validate::isLoadedObject($objHotelCartBookingData = new HotelCartBookingData($idCartBooking))) {
+        if (Validate::isLoadedObject($objHotelCartBookingData = new HotelCartBookingData($idCartBooking))
+            && $this->canEditCart($objHotelCartBookingData->id_cart)
+        ) {
             $objServiceProductCartDetail = new ServiceProductCartDetail();
 
             if ($operator == 'up') {
