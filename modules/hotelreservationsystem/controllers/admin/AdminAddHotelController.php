@@ -906,6 +906,28 @@ class AdminAddHotelController extends ModuleAdminController
         $this->ajaxDie(json_encode($response));
     }
 
+    /**
+     * Hotel image and slide actions need edit permission and access to the requested hotel.
+     */
+    public function postProcess()
+    {
+        $imageActions = array(
+            'uploadhotelimage', 'changecoverimage', 'edithotelimage', 'bulkupdatehotelimage',
+            'deletehotelimage', 'bulkdeletehotelimage', 'updateslidesposition',
+        );
+        if (Tools::getValue('ajax') && in_array(Tools::strtolower((string) Tools::getValue('action')), $imageActions)) {
+            $idHotel = (int) Tools::getValue('id_hotel');
+            if ($this->tabAccess['edit'] !== 1 || !in_array($idHotel, (array) HotelBranchInformation::getProfileAccessedHotels($this->context->employee->id_profile, 1, 1))) {
+                die(json_encode(array(
+                    'success' => false,
+                    'errors' => array($this->l('You do not have permission to edit this.')),
+                )));
+            }
+        }
+
+        return parent::postProcess();
+    }
+
     public function ajaxProcessUploadHotelImage()
     {
         $response = array('success' => false, 'errors' => array());
