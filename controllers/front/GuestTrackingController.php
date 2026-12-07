@@ -89,7 +89,7 @@ class GuestTrackingControllerCore extends FrontController
             } else {
                 $this->assignOrderTracking($order_collection);
                 if (Tools::isSubmit('submitTransformGuestToCustomer')) {
-                    $customer = new Customer((int)$order->id_customer);
+                    $customer = new Customer((int) $order_collection->getFirst()->id_customer);
                     if (!Validate::isLoadedObject($customer)) {
                         $this->errors[] = Tools::displayError('Invalid customer');
                     } elseif (!Tools::getValue('password')
