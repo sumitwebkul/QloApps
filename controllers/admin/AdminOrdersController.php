@@ -4156,7 +4156,9 @@ class AdminOrdersControllerCore extends AdminController
 
             // validations
             $objHotelBookingDetail = new HotelBookingDetail($idHtlBooking);
-            if (!Validate::isLoadedObject($objHotelBookingDetail)) {
+            if (!Validate::isLoadedObject($objHotelBookingDetail)
+                || !in_array($objHotelBookingDetail->id_hotel, (array) HotelBranchInformation::getProfileAccessedHotels($this->context->employee->id_profile, 1, 1))
+            ) {
                 $this->errors[] = $this->l('Booking detail not found.');
             }
 
@@ -4221,7 +4223,11 @@ class AdminOrdersControllerCore extends AdminController
             $idHtlBookingDocument = (int) Tools::getValue('id_htl_booking_document');
 
             $objHotelBookingDocument = new HotelBookingDocument($idHtlBookingDocument);
-            if (Validate::isLoadedObject($objHotelBookingDocument)) {
+            $objDocumentBooking = new HotelBookingDetail((int) $objHotelBookingDocument->id_htl_booking);
+            if (Validate::isLoadedObject($objHotelBookingDocument)
+                && Validate::isLoadedObject($objDocumentBooking)
+                && in_array($objDocumentBooking->id_hotel, (array) HotelBranchInformation::getProfileAccessedHotels($this->context->employee->id_profile, 1, 1))
+            ) {
                 $idHtlBooking = $objHotelBookingDocument->id_htl_booking;
                 if ($objHotelBookingDocument->delete()) {
                     $response['html'] = $this->getRenderedBookingDocuments($idHtlBooking);
@@ -8071,6 +8077,16 @@ class AdminOrdersControllerCore extends AdminController
         // Check tab access is allowed to edit
         if ($this->tabAccess['edit'] === 1) {
             if ($selectedServicesOrderDetails = Tools::getValue('id_service_product_order_detail')) {
+                $accessedHotels = (array) HotelBranchInformation::getProfileAccessedHotels($this->context->employee->id_profile, 1, 1);
+                foreach ((array) $selectedServicesOrderDetails as $idCheckServiceDetail) {
+                    $objCheckServiceDetail = new ServiceProductOrderDetail((int) $idCheckServiceDetail);
+                    if (Validate::isLoadedObject($objCheckServiceDetail) && !in_array($objCheckServiceDetail->id_hotel, $accessedHotels)) {
+                        $this->ajaxDie(json_encode(array(
+                            'hasError' => true,
+                            'errors' => array(Tools::displayError('You do not have permission to edit this order.')),
+                        )));
+                    }
+                }
                 $serviceQuantities = Tools::getValue('service_qty');
                 $serviceUnitPrices = Tools::getValue('service_price');
                 foreach ($selectedServicesOrderDetails as $idRoomTypeServiceProductOrderDetail) {
@@ -8914,7 +8930,9 @@ class AdminOrdersControllerCore extends AdminController
         // Check tab access is allowed to edit
         if ($this->tabAccess['edit'] === 1) {
             $idServiceProductOrderDetail = Tools::getValue('id_service_product_order_detail');
-            if (Validate::isLoadedObject($objServiceProductOrderDetail = new ServiceProductOrderDetail($idServiceProductOrderDetail))) {
+            if (Validate::isLoadedObject($objServiceProductOrderDetail = new ServiceProductOrderDetail($idServiceProductOrderDetail))
+                && in_array($objServiceProductOrderDetail->id_hotel, (array) HotelBranchInformation::getProfileAccessedHotels($this->context->employee->id_profile, 1, 1))
+            ) {
                 $objOrderDetail = new OrderDetail($objServiceProductOrderDetail->id_order_detail);
                 $priceTaxExcl = $objServiceProductOrderDetail->total_price_tax_excl;
                 $priceTaxIncl = $objServiceProductOrderDetail->total_price_tax_incl;
