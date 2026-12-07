@@ -151,8 +151,22 @@ class AdminHotelHeaderImageController extends ModuleAdminController
 
     public function postProcess()
     {
+        if (Tools::getValue('ajax')) {
+            $requiredRight = in_array(Tools::strtolower((string) Tools::getValue('action')), array('deletemedia', 'deletevideo'))
+                ? 'delete' : 'edit';
+            if ($this->tabAccess[$requiredRight] !== 1) {
+                die(json_encode(array(
+                    'success' => false,
+                    'errors' => array(Tools::displayError('You do not have permission to edit this.')),
+                )));
+            }
+        }
         if (Tools::isSubmit('submitHeaderMedia')) {
-            $this->processSaveSettings();
+            if ($this->tabAccess['edit'] === 1) {
+                $this->processSaveSettings();
+            } else {
+                $this->errors[] = Tools::displayError('You do not have permission to edit this.');
+            }
         }
         parent::postProcess();
     }
