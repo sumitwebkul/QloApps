@@ -409,6 +409,14 @@ class AdminOrderRefundRequestsController extends ModuleAdminController
                                 // If there are no errors in the refund amounts the check validations depends on refund amount
                                 if (!count($this->errors)) {
                                     $totalRefundAmount = array_sum($refundedAmounts);
+                                    if ($totalRefundAmount > $orderTotalPaid) {
+                                        $this->errors[] = $this->l('Refund amount cannot be more than the amount paid for the order.');
+                                    }
+                                    if (Validate::isLoadedObject($objCurrentState = new OrderReturnState((int) $objOrderReturn->state))
+                                        && $objCurrentState->refunded
+                                    ) {
+                                        $this->errors[] = $this->l('This request has already been refunded.');
+                                    }
                                     if (Tools::isSubmit('generateCreditSlip')) {
                                         if ($totalRefundAmount <= 0) {
                                             $this->errors[] = $this->l('Invalid refund amount(s) for generating credit slip.');
