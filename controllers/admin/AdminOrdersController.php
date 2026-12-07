@@ -7325,7 +7325,11 @@ class AdminOrdersControllerCore extends AdminController
         )) {
             $response['status'] = false;
             $response['error'] = Tools::displayError('Product information not found.');
-        } elseif ($idOrder !== $objOrderDetail->id_order) {
+        } elseif ((int) $idOrder !== (int) $objOrderDetail->id_order
+            || (int) $objServiceProductOrderDetail->id_order !== (int) $objOrder->id
+            || (int) $objServiceProductOrderDetail->id_order_detail !== (int) $objOrderDetail->id
+        ) {
+            $response['status'] = false;
             $response['error'] = Tools::displayError('Product information not found. Please try after reloading the page');
         }
 
