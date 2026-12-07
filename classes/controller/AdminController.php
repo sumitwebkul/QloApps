@@ -570,7 +570,7 @@ class AdminControllerCore extends Controller
         // Access control End
 
         // Fix for homepage
-        if ($this->controller_name == 'AdminDashboard') {
+        if ($this->controller_name == 'AdminDashboard' && !Tools::getValue('ajax')) {
             $_POST['token'] = $this->token;
         }
 

@@ -493,7 +493,8 @@ class AdminDashboardControllerCore extends AdminController
                     $return['has_errors'] = $module_obj->saveDashConfig($configs);
                 } elseif (is_array($configs) && count($configs)) {
                     foreach ($configs as $name => $value) {
-                        if (Validate::isConfigName($name)) {
+                        // Dashboard widgets may only update their own dashboard settings
+                        if (Validate::isConfigName($name) && preg_match('/^DASH[A-Z0-9_]+$/', $name)) {
                             Configuration::updateValue($name, $value);
                         }
                     }
@@ -503,7 +504,7 @@ class AdminDashboardControllerCore extends AdminController
             }
         }
 
-        if (Validate::isHookName($hook) && method_exists($module_obj, $hook)) {
+        if (isset($module_obj) && Validate::isHookName($hook) && method_exists($module_obj, $hook)) {
             $return['widget_html'] = $module_obj->$hook($params);
         }
 
