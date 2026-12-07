@@ -1548,7 +1548,11 @@ class AdminCustomersControllerCore extends AdminController
             if (!empty($search) && $results = Customer::searchByName($search, 50, $skip_deleted)) {
                 foreach ($results as $result) {
                     if ($result['active']) {
-                        $customers[$result['id_customer']] = $result;
+                        // Return only the fields needed by the customer search lists
+                        $customers[$result['id_customer']] = array_intersect_key(
+                            $result,
+                            array_flip(array('id_customer', 'id_gender', 'firstname', 'lastname', 'email', 'birthday', 'company', 'active', 'deleted'))
+                        );
                     }
                 }
             }
