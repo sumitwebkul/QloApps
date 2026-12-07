@@ -1056,18 +1056,18 @@ class AdminControllerCore extends Controller
                             if (is_array($value)) {
                                 if ($type == 'select' && (isset($field['multiple']) && $field['multiple']) && isset($field['operator'])) {
                                     if ($field['operator'] == 'and') {
-                                        $sql_filter .= ' AND '.pSQL($key).' IN ('.pSQL(implode(',', $value)).')';
+                                        $sql_filter .= ' AND '.pSQL($key).' IN ('.implode(',', array_map('intval', $value)).')';
                                         $this->_filterHaving .= ' AND COUNT(DISTINCT '.pSQL($key).') = '.(int) count($value);
                                     } elseif ($field['operator'] == 'or') {
-                                        $sql_filter .= ' AND '.pSQL($key).' IN ('.pSQL(implode(',', $value)).')';
+                                        $sql_filter .= ' AND '.pSQL($key).' IN ('.implode(',', array_map('intval', $value)).')';
                                     }
                                 } elseif ($type == 'range') {
 
                                     if (isset($value[0]) && ($value[0] !== '' || $value[0] === 0)) {
-                                        $sql_filter .= ' AND '.pSQL($key).' >= '.pSQL($value[0]);
+                                        $sql_filter .= ' AND '.pSQL($key).' >= '.(float) str_replace(',', '.', $value[0]);
                                     }
                                     if (isset($value[1]) && ($value[1] !== '' || $value[1] === 0)) {
-                                        $sql_filter .= ' AND '.pSQL($key).' <= '.pSQL($value[1]);
+                                        $sql_filter .= ' AND '.pSQL($key).' <= '.(float) str_replace(',', '.', $value[1]);
                                     }
                                 } else {
                                     if (isset($value[0]) && !empty($value[0])) {
