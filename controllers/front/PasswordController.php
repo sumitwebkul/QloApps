@@ -30,6 +30,24 @@ class PasswordControllerCore extends FrontController
     public $auth = false;
 
     /**
+     * Build the token used in the password reset link. It expires and stops working
+     * once the password is regenerated because it depends on the last password change.
+     *
+     * @param Customer $customer
+     * @param int $expires Expiry timestamp
+     *
+     * @return string
+     */
+    protected function getResetToken($customer, $expires)
+    {
+        return hash_hmac(
+            'sha256',
+            (int) $customer->id.'|'.$customer->email.'|'.$customer->last_passwd_gen.'|'.(int) $expires,
+            _COOKIE_KEY_
+        );
+    }
+
+    /**
      * Start forms process
      * @see FrontController::postProcess()
      */
@@ -52,7 +70,7 @@ class PasswordControllerCore extends FrontController
                         '{email}' => $customer->email,
                         '{lastname}' => $customer->lastname,
                         '{firstname}' => $customer->firstname,
-                        '{url}' => $this->context->link->getPageLink('password', true, null, 'token='.$customer->secure_key.'&id_customer='.(int)$customer->id)
+                        '{url}' => $this->context->link->getPageLink('password', true, null, 'token='.$this->getResetToken($customer, $expires = time() + 3600).'&expires='.(int) $expires.'&id_customer='.(int)$customer->id)
                     );
                     if (Mail::Send($this->context->language->id, 'password_query', Mail::l('Password query confirmation'), $mail_params, $customer->email, $customer->firstname.' '.$customer->lastname)) {
                         $this->context->smarty->assign(array('confirmation' => 2, 'customer_email' => $customer->email));
@@ -62,10 +80,11 @@ class PasswordControllerCore extends FrontController
                 }
             }
         } elseif (($token = Tools::getValue('token')) && ($id_customer = (int)Tools::getValue('id_customer'))) {
-            $email = Db::getInstance()->getValue('SELECT `email` FROM '._DB_PREFIX_.'customer c WHERE c.`secure_key` = \''.pSQL($token).'\' AND c.id_customer = '.(int)$id_customer);
-            if ($email) {
-                $customer = new Customer();
-                $customer->getByemail($email);
+            $customer = new Customer((int) $id_customer);
+            $expires = (int) Tools::getValue('expires');
+            if (Validate::isLoadedObject($customer) && $expires >= time()
+                && hash_equals($this->getResetToken($customer, $expires), (string) $token)
+            ) {
                 if (!Validate::isLoadedObject($customer)) {
                     $this->errors[] = Tools::displayError('Customer account not found');
                 } elseif (!$customer->active) {
