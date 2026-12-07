@@ -172,6 +172,8 @@ class AdminLoginControllerCore extends AdminController
             $this->processLogin();
         } elseif (Tools::isSubmit('submitForgot')) {
             $this->processForgot();
+        } elseif (Tools::isSubmit('submitForgotConfirm')) {
+            $this->processForgotConfirm();
         }
     }
 
@@ -241,6 +243,28 @@ class AdminLoginControllerCore extends AdminController
         }
     }
 
+    /**
+     * Build the signed token used in the password reset confirmation link.
+     * The token depends on the last password change, so it stops working after the password is reset.
+     *
+     * @param Employee $employee
+     * @param int $expires Expiry timestamp
+     *
+     * @return string
+     */
+    protected function getForgotToken($employee, $expires)
+    {
+        return hash_hmac(
+            'sha256',
+            (int) $employee->id.'|'.$employee->email.'|'.$employee->last_passwd_gen.'|'.(int) $expires,
+            _COOKIE_KEY_
+        );
+    }
+
+    /**
+     * Send a confirmation link to the employee. The password is changed only
+     * after the employee opens the link from the email.
+     */
     public function processForgot()
     {
         if (_PS_MODE_DEMO_) {
@@ -249,52 +273,92 @@ class AdminLoginControllerCore extends AdminController
             $this->errors[] = Tools::displayError('Email is empty.');
         } elseif (!Validate::isEmail($email)) {
             $this->errors[] = Tools::displayError('Invalid email address.');
-        } else {
-            $employee = new Employee();
-            if (!$employee->getByEmail($email) || !$employee) {
-                $this->errors[] = Tools::displayError('This account does not exist.');
-            } elseif ((strtotime($employee->last_passwd_gen.'+'.Configuration::get('PS_PASSWD_TIME_BACK').' minutes') - time()) > 0) {
-                $this->errors[] = sprintf(
-                    Tools::displayError('You can regenerate your password only every %d minute(s)'),
-                    Configuration::get('PS_PASSWD_TIME_BACK')
-                );
-            }
         }
 
         if (!count($this->errors)) {
-            $pwd = Tools::passwdGen(10, 'RANDOM');
-            $objHash = new PasswordHashing();
-            $employee->passwd = $objHash->passwordHash($pwd);
-            $employee->last_passwd_gen = date('Y-m-d H:i:s', time());
-
-            $params = array(
-                '{email}' => $employee->email,
-                '{lastname}' => $employee->lastname,
-                '{firstname}' => $employee->firstname,
-                '{passwd}' => $pwd
-            );
-
-            if (Mail::Send($employee->id_lang, 'employee_password', Mail::l('Your new password', $employee->id_lang), $params, $employee->email, $employee->firstname.' '.$employee->lastname)) {
-                // Update employee only if the mail can be sent
-                Shop::setContext(Shop::CONTEXT_SHOP, (int)min($employee->getAssociatedShops()));
-
-                $result = $employee->update();
-                if (!$result) {
-                    $this->errors[] = Tools::displayError('An error occurred while attempting to change your password.');
-                } else {
-                    die(json_encode(array(
-                        'hasErrors' => false,
-                        'confirm' => $this->l('Your password has been emailed to you.', 'AdminTab', false, false)
-                    )));
-                }
-            } else {
-                die(json_encode(array(
-                    'hasErrors' => true,
-                    'errors' => array(Tools::displayError('An error occurred while attempting to change your password.'))
-                )));
+            $employee = new Employee();
+            if ($employee->getByEmail($email) && Validate::isLoadedObject($employee) && $employee->active) {
+                $expires = time() + 3600;
+                $url = Tools::getCurrentUrlProtocolPrefix().Tools::getShopDomain().__PS_BASE_URI__
+                    .basename(_PS_ADMIN_DIR_).'/index.php?controller=AdminLogin&submitForgotConfirm=1'
+                    .'&email='.urlencode($employee->email).'&expires='.(int) $expires
+                    .'&reset_token='.$this->getForgotToken($employee, $expires);
+                $params = array(
+                    '{email}' => $employee->email,
+                    '{lastname}' => $employee->lastname,
+                    '{firstname}' => $employee->firstname,
+                    '{url}' => $url,
+                );
+                Mail::Send(
+                    $employee->id_lang,
+                    'password_query',
+                    Mail::l('Password query confirmation', $employee->id_lang),
+                    $params,
+                    $employee->email,
+                    $employee->firstname.' '.$employee->lastname
+                );
             }
+
+            // Same answer whether or not the account exists
+            die(json_encode(array(
+                'hasErrors' => false,
+                'confirm' => $this->l('If an account exists for this email address, a confirmation link has been sent to it.', 'AdminTab', false, false)
+            )));
         } elseif (Tools::isSubmit('ajax')) {
             die(json_encode(array('hasErrors' => true, 'errors' => $this->errors)));
         }
+    }
+
+    /**
+     * Reset the password after the employee confirmed the request using the emailed link.
+     */
+    public function processForgotConfirm()
+    {
+        $email = trim(Tools::getValue('email'));
+        $expires = (int) Tools::getValue('expires');
+        $token = (string) Tools::getValue('reset_token');
+        $employee = new Employee();
+
+        if (_PS_MODE_DEMO_) {
+            $this->errors[] = Tools::displayError('This functionality has been disabled.');
+        } elseif (!Validate::isEmail($email) || !$employee->getByEmail($email) || !Validate::isLoadedObject($employee)
+            || !$employee->active || $expires < time()
+            || !hash_equals($this->getForgotToken($employee, $expires), $token)
+        ) {
+            $this->errors[] = Tools::displayError('This link is not valid or has expired.');
+        } elseif ((strtotime($employee->last_passwd_gen.'+'.Configuration::get('PS_PASSWD_TIME_BACK').' minutes') - time()) > 0) {
+            $this->errors[] = sprintf(
+                Tools::displayError('You can regenerate your password only every %d minute(s)'),
+                Configuration::get('PS_PASSWD_TIME_BACK')
+            );
+        }
+
+        if (count($this->errors)) {
+            return;
+        }
+
+        $pwd = Tools::passwdGen(10, 'RANDOM');
+        $objHash = new PasswordHashing();
+        $employee->passwd = $objHash->passwordHash($pwd);
+        $employee->last_passwd_gen = date('Y-m-d H:i:s', time());
+
+        $params = array(
+            '{email}' => $employee->email,
+            '{lastname}' => $employee->lastname,
+            '{firstname}' => $employee->firstname,
+            '{passwd}' => $pwd
+        );
+
+        if (Mail::Send($employee->id_lang, 'employee_password', Mail::l('Your new password', $employee->id_lang), $params, $employee->email, $employee->firstname.' '.$employee->lastname)) {
+            // Update employee only if the mail can be sent
+            Shop::setContext(Shop::CONTEXT_SHOP, (int)min($employee->getAssociatedShops()));
+
+            if ($employee->update()) {
+                die(Tools::safeOutput($this->l('Your new password has been emailed to you.', 'AdminTab', false, false))
+                    .' <a href="index.php?controller=AdminLogin">'.Tools::safeOutput($this->l('Back to login', 'AdminTab', false, false)).'</a>');
+            }
+        }
+
+        $this->errors[] = Tools::displayError('An error occurred while attempting to change your password.');
     }
 }
