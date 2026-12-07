@@ -761,7 +761,9 @@ class CartControllerCore extends FrontController
         $idCartBooking = Tools::getValue('id_cart_booking');
         $qty = Tools::getValue('qty');
 
-        if (Validate::isLoadedObject($objHotelCartBookingData = new HotelCartBookingData($idCartBooking))) {
+        if (Validate::isLoadedObject($objHotelCartBookingData = new HotelCartBookingData($idCartBooking))
+            && (int) $objHotelCartBookingData->id_cart === (int) $this->context->cart->id
+        ) {
 
             if ($operator == 'up') {
                 $objRoomTypeServiceProduct = new RoomTypeServiceProduct();
