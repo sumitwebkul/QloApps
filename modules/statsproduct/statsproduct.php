@@ -350,6 +350,15 @@ class StatsProduct extends ModuleGraph
         } else {
             $this->option = $option;
         }
+        // The requested room type must belong to a hotel the employee has access to
+        if ($this->id_product) {
+            $roomTypeInfo = (new HotelRoomType())->getRoomTypeInfoByIdProduct((int) $this->id_product);
+            if (!$roomTypeInfo
+                || !in_array($roomTypeInfo['id_hotel'], (array) HotelBranchInformation::getProfileAccessedHotels($this->context->employee->id_profile, 1, 1))
+            ) {
+                $this->id_product = 0;
+            }
+        }
         $date_between = $this->getDate();
         switch ($this->option) {
             case 1:
