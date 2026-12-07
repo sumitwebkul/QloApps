@@ -448,13 +448,20 @@ class AdminCartRulesControllerCore extends AdminController
                 Db::getInstance()->execute('INSERT INTO `'._DB_PREFIX_.'cart_rule_'.$type.'` (`id_cart_rule`, `id_'.$type.'`) VALUES '.implode(',', $values));
             }
         }
+        // Hotels and room types of hotels the employee cannot access are never saved in the restrictions
+        $accessedHotels = array_map('intval', (array) HotelBranchInformation::getProfileAccessedHotels($this->context->employee->id_profile, 1, 1));
         // Add hotel restrictions
         if (Tools::getValue('hotel_restriction') && is_array($array = Tools::getValue('hotel_select')) && count($array)) {
+            $array = array_values(array_filter($array, function ($idHotel) use ($accessedHotels) {
+                return in_array((int) $idHotel, $accessedHotels, true);
+            }));
             $values = array();
             foreach ($array as $id) {
                 $values[] = '('.(int)$currentObject->id.','.(int)$id.')';
             }
-            Db::getInstance()->execute('INSERT INTO `'._DB_PREFIX_.'cart_rule_hotel` (`id_cart_rule`, `id_hotel`) VALUES '.implode(',', $values));
+            if ($values) {
+                Db::getInstance()->execute('INSERT INTO `'._DB_PREFIX_.'cart_rule_hotel` (`id_cart_rule`, `id_hotel`) VALUES '.implode(',', $values));
+            }
         }
         // Add cart rule restrictions
         if (Tools::getValue('cart_rule_restriction') && is_array($array = Tools::getValue('cart_rule_select')) && count($array)) {
@@ -486,6 +493,12 @@ class AdminCartRulesControllerCore extends AdminController
                             $values = array();
                             if ($selectedProducts = Tools::getValue('product_rule_select_'.$ruleGroupId.'_'.$ruleId)) {
                                 foreach ($selectedProducts as $id) {
+                                    if (Tools::getValue('product_rule_'.$ruleGroupId.'_'.$ruleId.'_type') == 'products') {
+                                        $roomTypeInfo = (new HotelRoomType())->getRoomTypeInfoByIdProduct((int) $id);
+                                        if ($roomTypeInfo && !in_array((int) $roomTypeInfo['id_hotel'], $accessedHotels, true)) {
+                                            continue;
+                                        }
+                                    }
                                     $values[] = '('.(int)$id_product_rule.','.(int)$id.')';
                                 }
                             }
