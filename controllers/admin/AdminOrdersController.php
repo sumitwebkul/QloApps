@@ -4149,7 +4149,9 @@ class AdminOrdersControllerCore extends AdminController
 
         $idHtlBooking = (int) Tools::getValue('id_htl_booking');
         $objHotelBookingDetail = new HotelBookingDetail($idHtlBooking);
-        if (Validate::isLoadedObject($objHotelBookingDetail)) {
+        if (Validate::isLoadedObject($objHotelBookingDetail)
+            && in_array($objHotelBookingDetail->id_hotel, (array) HotelBranchInformation::getProfileAccessedHotels($this->context->employee->id_profile, 1, 1))
+        ) {
             $response['html'] = $this->getRenderedBookingDocuments($idHtlBooking);
             $response['status'] = true;
         }
