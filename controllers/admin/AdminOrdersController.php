@@ -1717,6 +1717,19 @@ class AdminOrdersControllerCore extends AdminController
     {
         $accessedHotels = (array) HotelBranchInformation::getProfileAccessedHotels($this->context->employee->id_profile, 1, 1);
 
+        // The content of the order modals is shown only for orders of the hotels the employee can access
+        if ($this->ajax
+            && preg_match('/^init.*modal$/i', (string) Tools::getValue('action'))
+            && ($idOrderForModal = (int) Tools::getValue('id_order'))
+            && ($orderBookings = (new HotelBookingDetail())->getBookingDataByOrderId($idOrderForModal))
+            && !array_intersect(array_column($orderBookings, 'id_hotel'), $accessedHotels)
+        ) {
+            die(json_encode(array(
+                'hasError' => 1,
+                'errors' => array($this->l('You do not have permission to view this order.')),
+            )));
+        }
+
         // Process reallocation of rooms
         if (Tools::isSubmit('realloc_allocated_rooms')) {
             if ($this->tabAccess['edit'] === 1) {
