@@ -285,6 +285,14 @@ public function initPageHeaderToolbar()
                 $this->errors[] = $this->l('Remark must be a valid text.');
             }
 
+            $accessedHotels = (array) HotelBranchInformation::getProfileAccessedHotels($this->context->employee->id_profile, 1, 1);
+            $orderBookings = (new HotelBookingDetail())->getBookingDataByOrderId((int) Tools::getValue('id_order'));
+            $isOrderAccessible = $orderBookings
+                && !array_diff(array_column($orderBookings, 'id_hotel'), $accessedHotels);
+            if (!count($this->errors) && !$isOrderAccessible) {
+                $this->errors[] = $this->l('You do not have permission to create a credit slip for this order.');
+            }
+
             if (!count($this->errors)) {
                 $objOrder = new Order(Tools::getValue('id_order'));
                 $creditAmount = $creditSlipAmount;
@@ -360,7 +368,13 @@ public function initPageHeaderToolbar()
             if (($idOrderSlip = Tools::getValue('id_order_slip'))
                 && Validate::isLoadedObject($objOrderSlip = new OrderSlip($idOrderSlip))
             ) {
-                if ($objOrderSlip->redeem_status == OrderSlip::REDEEM_STATUS_REDEEMED) {
+                $accessedHotels = (array) HotelBranchInformation::getProfileAccessedHotels($this->context->employee->id_profile, 1, 1);
+                $orderBookings = (new HotelBookingDetail())->getBookingDataByOrderId((int) $objOrderSlip->id_order);
+                $isOrderAccessible = $orderBookings
+                    && !array_diff(array_column($orderBookings, 'id_hotel'), $accessedHotels);
+                if (!$isOrderAccessible) {
+                    $this->errors[] = Tools::displayError('Credit slip not found.');
+                } elseif ($objOrderSlip->redeem_status == OrderSlip::REDEEM_STATUS_REDEEMED) {
                     $this->errors[] = Tools::displayError('The credit slip has already been redeemed.');
                 }
 
@@ -385,7 +399,15 @@ public function initPageHeaderToolbar()
         $idOrderSlip = Tools::getValue('id_order_slip');
         $objOrderSlip = new OrderSlip($idOrderSlip);
 
-        if (!Validate::isLoadedObject($objOrderSlip)) {
+        $isOrderAccessible = false;
+        if (Validate::isLoadedObject($objOrderSlip)) {
+            $accessedHotels = (array) HotelBranchInformation::getProfileAccessedHotels($this->context->employee->id_profile, 1, 1);
+            $orderBookings = (new HotelBookingDetail())->getBookingDataByOrderId((int) $objOrderSlip->id_order);
+            $isOrderAccessible = $orderBookings
+                && !array_diff(array_column($orderBookings, 'id_hotel'), $accessedHotels);
+        }
+
+        if (!$isOrderAccessible) {
             $this->errors[] = $this->l('The credit slip can not be loaded.');
         } elseif ($objOrderSlip->redeem_status != OrderSlip::REDEEM_STATUS_ACTIVE) {
             $this->errors[] = $this->l('The status for this credit slip can not be changed.');
@@ -519,7 +541,15 @@ public function initPageHeaderToolbar()
     {
         $response = array('success' => false);
         if ($idOrderSlip = Tools::getValue('id_order_slip')) {
+            $isOrderAccessible = false;
             if (Validate::isLoadedObject($objOrderSlip = new OrderSlip($idOrderSlip, $this->context->language->id))) {
+                $accessedHotels = (array) HotelBranchInformation::getProfileAccessedHotels($this->context->employee->id_profile, 1, 1);
+                $orderBookings = (new HotelBookingDetail())->getBookingDataByOrderId((int) $objOrderSlip->id_order);
+                $isOrderAccessible = $orderBookings
+                    && !array_diff(array_column($orderBookings, 'id_hotel'), $accessedHotels);
+            }
+
+            if ($isOrderAccessible) {
                 $objOrder = new Order($objOrderSlip->id_order);
                 $objCustomer = new Customer($objOrder->id_customer);
 
@@ -555,6 +585,13 @@ public function initPageHeaderToolbar()
     public function ajaxProcessGetBookingDetails()
     {
         $idOrder = (int) Tools::getValue('id_order');
+        $accessedHotels = (array) HotelBranchInformation::getProfileAccessedHotels($this->context->employee->id_profile, 1, 1);
+        $orderBookings = (new HotelBookingDetail())->getBookingDataByOrderId($idOrder);
+        $isOrderAccessible = $orderBookings
+            && !array_diff(array_column($orderBookings, 'id_hotel'), $accessedHotels);
+        if (!$isOrderAccessible) {
+            $this->ajaxDie(json_encode(array('status' => false, 'bookings' => array())));
+        }
         $objOrder = new Order($idOrder);
         $currency = Currency::getCurrency((int)$objOrder->id_currency);
         $objHotelBookingDetail = new HotelBookingDetail();
