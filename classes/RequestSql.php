@@ -70,6 +70,15 @@ class RequestSqlCore extends ObjectModel
         'secure_key' => '*******************'
     );
 
+    /** @var array : Functions that give access to files, locks or the server and cannot be used in a request */
+    public $unauthorized_functions = array(
+        'LOAD_FILE', 'SLEEP', 'BENCHMARK', 'GET_LOCK', 'RELEASE_LOCK', 'RELEASE_ALL_LOCKS', 'IS_FREE_LOCK', 'IS_USED_LOCK',
+        'MASTER_POS_WAIT', 'SYS_EXEC', 'SYS_EVAL', 'LOAD_EXTENSION'
+    );
+
+    /** @var array : Columns whose value must never be returned by a request */
+    public $protected_columns = array('passwd', 'secure_key', 'reset_password_token');
+
     /** @var array : list of errors */
     public $error_sql = array();
 
@@ -125,7 +134,9 @@ class RequestSqlCore extends ObjectModel
      */
     public function validateParser($tab, $in, $sql)
     {
-        if (!$tab) {
+        if (!$this->checkedRawSql($sql)) {
+            return false;
+        } elseif (!$tab) {
             return false;
         } elseif (isset($tab['UNION'])) {
             $union = $tab['UNION'];
@@ -156,6 +167,8 @@ class RequestSqlCore extends ObjectModel
             return false;
         } elseif (!$this->checkedFrom($tab['FROM'])) {
             return false;
+        } elseif (!$this->checkedProtectedColumns($tab['SELECT'], $sql)) {
+            return false;
         } elseif (!$this->checkedSelect($tab['SELECT'], $tab['FROM'], $in)) {
             return false;
         } elseif (isset($tab['WHERE'])) {
@@ -183,6 +196,91 @@ class RequestSqlCore extends ObjectModel
         if (empty($this->_errors) && !Db::getInstance()->executeS($sql)) {
             return false;
         }
+        return true;
+    }
+
+    /**
+     * Remove quoted texts and quotes of names from an SQL text, to check only the SQL itself
+     *
+     * @param string $sql
+     * @return string
+     */
+    protected function stripLiterals($sql)
+    {
+        $sql = str_replace('`', '', $sql);
+        $stripped = preg_replace('/\'(?:[^\'\\\\]|\\\\.|\'\')*\'|"(?:[^"\\\\]|\\\\.|"")*"/s', "''", $sql);
+
+        return is_string($stripped) ? $stripped : $sql;
+    }
+
+    /**
+     * Check the text of the request: no comments, no several statements, no file or
+     * variable access and no function that gives access to files or to the server
+     *
+     * @param string $sql
+     * @return bool
+     */
+    public function checkedRawSql($sql)
+    {
+        if (!is_string($sql) || preg_match('/\/\*|\*\/|--|#|;/', $sql)) {
+            $this->error_sql['checkedRawSql'] = 'comment';
+            return false;
+        }
+
+        $plain = $this->stripLiterals($sql);
+        if (strpos($plain, '@') !== false) {
+            $this->error_sql['checkedRawSql'] = 'variable';
+            return false;
+        }
+
+        if (preg_match('/\b(INTO|OUTFILE|DUMPFILE|LOAD_FILE|LOAD)\b/i', $plain, $match)) {
+            $this->error_sql['testedUnauthorized'] = strtoupper($match[1]);
+            return false;
+        }
+
+        if (preg_match_all('/\\b([a-z_][a-z0-9_]*)\\s*\\(/i', $plain, $matches)) {
+            foreach ($matches[1] as $name) {
+                if (in_array(strtoupper($name), $this->unauthorized_functions)) {
+                    $this->error_sql['checkedSelect']['function'] = $name;
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * A protected column (like a password) can only be in the list of selected columns on
+     * its own, so that its value is always hidden in the result
+     *
+     * @param array $select
+     * @param string $sql
+     * @return bool
+     */
+    public function checkedProtectedColumns($select, $sql)
+    {
+        $plain = $this->stripLiterals($sql);
+        $pattern = '/\b('.implode('|', array_map('preg_quote', $this->protected_columns)).')\b/i';
+        $total = preg_match_all($pattern, $plain);
+        if (!$total) {
+            return true;
+        }
+
+        $allowed = 0;
+        foreach ($select as $item) {
+            if ($item['expr_type'] == 'colref' && empty($item['alias'])
+                && preg_match('/^(\w+\.)?('.implode('|', array_map('preg_quote', $this->protected_columns)).')$/i', str_replace('`', '', trim($item['base_expr'])))
+            ) {
+                $allowed++;
+            }
+        }
+
+        if ($total > $allowed) {
+            $this->error_sql['checkedSelect']['protected'] = implode(', ', $this->protected_columns);
+            return false;
+        }
+
         return true;
     }
 

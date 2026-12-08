@@ -341,7 +341,12 @@ class AdminRequestSqlControllerCore extends AdminController
         if ($csv = fopen($export_dir.$file, 'w')) {
             $sql = RequestSql::getRequestSqlById($id);
 
-            if ($sql) {
+            $request_sql = new RequestSql();
+            $is_valid_request = $sql
+                && $request_sql->validateParser($request_sql->parsingSql($sql[0]['sql']), false, $sql[0]['sql'])
+                && !count($request_sql->error_sql);
+
+            if ($is_valid_request) {
                 $results = Db::getInstance()->executeS($sql[0]['sql']);
                 foreach (array_keys($results[0]) as $key) {
                     $tab_key[] = $key;
@@ -350,7 +355,9 @@ class AdminRequestSqlControllerCore extends AdminController
                 foreach ($results as $result) {
                     fputs($csv, "\n");
                     foreach ($tab_key as $name) {
-                        fputs($csv, '"'.strip_tags($result[$name]).'";');
+                        // Hide the protected values (password...) as it is done in the view
+                        $value = isset($request_sql->attributes[$name]) ? $request_sql->attributes[$name] : $result[$name];
+                        fputs($csv, '"'.strip_tags($value).'";');
                     }
                 }
                 if (file_exists($export_dir.$file)) {
@@ -406,6 +413,10 @@ class AdminRequestSqlControllerCore extends AdminController
                         );
                     } elseif (isset($e[$key]['*'])) {
                         $this->errors[] = Tools::displayError('The "*" operator cannot be used in a nested query.');
+                    } elseif (isset($e[$key]['function'])) {
+                        $this->errors[] = sprintf(Tools::displayError('The "%s" function cannot be used.'), $e[$key]['function']);
+                    } elseif (isset($e[$key]['protected'])) {
+                        $this->errors[] = sprintf(Tools::displayError('The "%s" attributes can only be selected on their own, without alias or function.'), $e[$key]['protected']);
                     } else {
                         $this->errors[] = Tools::displayError('Undefined "checkedSelect" error');
                     }
@@ -476,6 +487,14 @@ class AdminRequestSqlControllerCore extends AdminController
                         );
                     } else {
                         $this->errors[] = Tools::displayError('When multiple tables are used, each attribute must refer back to a table.');
+                    }
+                break;
+
+                case 'checkedRawSql':
+                    if ($e[$key] == 'variable') {
+                        $this->errors[] = Tools::displayError('Variables cannot be used in the request.');
+                    } else {
+                        $this->errors[] = Tools::displayError('Comments, "#" and ";" cannot be used in the request.');
                     }
                 break;
 
