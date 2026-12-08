@@ -85,6 +85,16 @@ class QloDuitkuPaymentCallBackModuleFrontController extends ModuleFrontControlle
                         $orderStatus = Configuration::get('PS_OS_PAYMENT_ACCEPTED');
                     }
                     $transactionStatus = QdpDuitkuTransaction::QDP_TRANSACTION_COMPLETED;
+
+                    // The amount paid at Duitku must be the amount requested for the cart (same rounding as the payment request)
+                    if ((int) round((float) $paymentAmount) !== (int) round($cartTotalAmount)) {
+                        $this->module->logger->log(
+                            'Amount mismatch for cart id '.$idCart.'. Paid: '.$paymentAmount.', expected: '.(int) round($cartTotalAmount),
+                            FileLogger::ERROR
+                        );
+                        $orderStatus = Configuration::get('PS_OS_ERROR');
+                        $transactionStatus = QdpDuitkuTransaction::QDP_TRANSACTION_FAILED;
+                    }
                 } else {
                     if ($objCart->is_advance_payment) {
                         $cartTotalAmount = $objCart->getOrderTotal(true, Cart::ADVANCE_PAYMENT);
