@@ -954,6 +954,19 @@ class AdminProductsControllerCore extends AdminController
             $id_hotel_new = Tools::getValue('id_hotel');
             $obj_hotel_room_type = new HotelRoomType();
             $room_type_info = $obj_hotel_room_type->getRoomTypeInfoByIdProduct($id_product_old);
+            // the room type to duplicate and the selected hotel must be of the hotels accessible to the employee
+            $accessedHotels = HotelBranchInformation::getProfileAccessedHotels(
+                $this->context->employee->id_profile,
+                1,
+                1
+            );
+            $accessedHotels = is_array($accessedHotels) ? array_map('intval', $accessedHotels) : array();
+            if (!in_array((int) $id_hotel_new, $accessedHotels, true)
+                || !$room_type_info
+                || !in_array((int) $room_type_info['id_hotel'], $accessedHotels, true)
+            ) {
+                $this->errors[] = Tools::displayError('You do not have permission to use the selected hotel.');
+            }
             $limit = (int)Configuration::get('PS_SHORT_DESC_LIMIT');
             if ($limit <= 0) {
                 $limit = Configuration::PS_SHORT_DESC_LIMIT;
@@ -3199,9 +3212,23 @@ class AdminProductsControllerCore extends AdminController
         }
 
         if (Validate::isLoadedObject($product)) {
-            if ($id_hotel = Tools::getValue('id_hotel')) {
-                $objRoomType = new HotelRoomType();
-                if ($roomTypeInfo = $objRoomType->getRoomTypeInfoByIdProduct($product->id)) {
+            $accessedHotels = HotelBranchInformation::getProfileAccessedHotels(
+                $this->context->employee->id_profile,
+                1,
+                1
+            );
+            $accessedHotels = is_array($accessedHotels) ? array_map('intval', $accessedHotels) : array();
+            $objRoomType = new HotelRoomType();
+            $roomTypeInfo = $objRoomType->getRoomTypeInfoByIdProduct($product->id);
+            // hotel of an existing room type can not be changed, so the saved hotel is used
+            $id_hotel = (int) Tools::getValue('id_hotel');
+            if ($id_hotel && $roomTypeInfo) {
+                $id_hotel = (int) $roomTypeInfo['id_hotel'];
+            }
+            if ($id_hotel && !in_array($id_hotel, $accessedHotels, true)) {
+                $this->errors[] = Tools::displayError('You do not have permission to use the selected hotel.');
+            } elseif ($id_hotel) {
+                if ($roomTypeInfo) {
                     $objRoomType = new HotelRoomType((int)$roomTypeInfo['id']);
                 }
                 $objRoomType->id_product = $product->id;
