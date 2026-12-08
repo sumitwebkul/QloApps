@@ -41,10 +41,10 @@ class HttpHelper {
 	}
 
 	private function _setDefaults() {
-		curl_setopt($this->_curl, CURLOPT_VERBOSE, 1);
-		curl_setopt($this->_curl, CURLOPT_SSL_VERIFYPEER, FALSE);
-		curl_setopt($this->_curl, CURLOPT_SSL_VERIFYHOST, FALSE);
-		curl_setopt($this->_curl, CURLOPT_SSLVERSION , 'CURL_SSLVERSION_TLSv1_2');
+		curl_setopt($this->_curl, CURLOPT_VERBOSE, 0);
+		curl_setopt($this->_curl, CURLOPT_SSL_VERIFYPEER, TRUE);
+		curl_setopt($this->_curl, CURLOPT_SSL_VERIFYHOST, 2);
+		curl_setopt($this->_curl, CURLOPT_SSLVERSION , CURL_SSLVERSION_TLSv1_2);
 		curl_setopt($this->_curl, CURLOPT_HTTP_VERSION, CURL_HTTP_VERSION_1_1);
 		curl_setopt($this->_curl, CURLOPT_RETURNTRANSFER, 1);
 		curl_setopt($this->_curl, CURLOPT_MAXREDIRS, 10);
