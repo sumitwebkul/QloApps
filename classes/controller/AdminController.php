@@ -1037,6 +1037,14 @@ class AdminControllerCore extends Controller
                             ) {
                                 $value = json_decode($value, true);
                             }
+                            // If the filter name has no table alias, use the alias defined for the field
+                            // so that the column is not ambiguous when tables are joined
+                            if (!isset($tmp_tab[1]) && isset($field['filter_key'])
+                                && $tmp_tab[0] !== $this->identifier && $tmp_tab[0] !== 'active'
+                                && preg_match('/^[a-zA-Z0-9_]+![a-zA-Z0-9_]+$/', $field['filter_key'])
+                            ) {
+                                $tmp_tab = explode('!', $field['filter_key']);
+                            }
                             $key = isset($tmp_tab[1]) ? $tmp_tab[0].'.`'.$tmp_tab[1].'`' : '`'.$tmp_tab[0].'`';
 
                             // as in database 0 means position 1 in the renderlist
