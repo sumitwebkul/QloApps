@@ -30,7 +30,7 @@ include_once 'classes/QdpDuitkuRequiredClasses.php';
 
 class QloDuitkuPayment extends PaymentModule
 {
-    public $debugging = true;
+    public $debugging = false;
     public $logger;
 
     public function __construct()
