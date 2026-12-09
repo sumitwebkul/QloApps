@@ -1717,6 +1717,18 @@ class AdminOrdersControllerCore extends AdminController
     {
         $accessedHotels = (array) HotelBranchInformation::getProfileAccessedHotels($this->context->employee->id_profile, 1, 1);
 
+        // The content of the order modals and the booking documents are shown only to the employees who can view orders
+        if ($this->ajax
+            && preg_match('/^(init.*modal|getbookingdocuments)$/i', (string) Tools::getValue('action'))
+            && $this->tabAccess['view'] !== 1
+        ) {
+            die(json_encode(array(
+                'status' => false,
+                'hasError' => 1,
+                'errors' => array($this->l('You do not have permission to view this.')),
+            )));
+        }
+
         // The content of the order modals is shown only for orders of the hotels the employee can access
         if ($this->ajax
             && preg_match('/^init.*modal$/i', (string) Tools::getValue('action'))
