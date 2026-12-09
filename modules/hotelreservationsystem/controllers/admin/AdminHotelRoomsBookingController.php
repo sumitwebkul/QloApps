@@ -760,8 +760,12 @@ public function ajaxProcessGetCalenderData()
     public function ajaxProcessGetRoomType()
     {
         $hotel_id  = Tools::getValue('hotel_id');
-        $obj_room_type = new HotelRoomType();
-        $room_type_info = $obj_room_type->getRoomTypeByHotelId($hotel_id, Configuration::get('PS_LANG_DEFAULT'), 1);
+        $room_type_info = array();
+        // room types are listed only for the hotels the employee can access
+        if (in_array($hotel_id, (array) HotelBranchInformation::getProfileAccessedHotels($this->context->employee->id_profile, 1, 1))) {
+            $obj_room_type = new HotelRoomType();
+            $room_type_info = $obj_room_type->getRoomTypeByHotelId($hotel_id, Configuration::get('PS_LANG_DEFAULT'), 1);
+        }
         die(json_encode($room_type_info));
     }
 
