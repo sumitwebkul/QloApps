@@ -8118,7 +8118,10 @@ class AdminOrdersControllerCore extends AdminController
                 $accessedHotels = (array) HotelBranchInformation::getProfileAccessedHotels($this->context->employee->id_profile, 1, 1);
                 foreach ((array) $selectedServicesOrderDetails as $idCheckServiceDetail) {
                     $objCheckServiceDetail = new ServiceProductOrderDetail((int) $idCheckServiceDetail);
-                    if (Validate::isLoadedObject($objCheckServiceDetail) && !in_array($objCheckServiceDetail->id_hotel, $accessedHotels)) {
+                    // hotel of the service is the hotel of the room booking it is added to
+                    $objCheckBooking = new HotelBookingDetail((int) $objCheckServiceDetail->id_htl_booking_detail);
+                    $idCheckHotel = Validate::isLoadedObject($objCheckBooking) ? $objCheckBooking->id_hotel : $objCheckServiceDetail->id_hotel;
+                    if (Validate::isLoadedObject($objCheckServiceDetail) && !in_array($idCheckHotel, $accessedHotels)) {
                         $this->ajaxDie(json_encode(array(
                             'hasError' => true,
                             'errors' => array(Tools::displayError('You do not have permission to edit this order.')),
@@ -8968,8 +8971,14 @@ class AdminOrdersControllerCore extends AdminController
         // Check tab access is allowed to edit
         if ($this->tabAccess['edit'] === 1) {
             $idServiceProductOrderDetail = Tools::getValue('id_service_product_order_detail');
-            if (Validate::isLoadedObject($objServiceProductOrderDetail = new ServiceProductOrderDetail($idServiceProductOrderDetail))
-                && in_array($objServiceProductOrderDetail->id_hotel, (array) HotelBranchInformation::getProfileAccessedHotels($this->context->employee->id_profile, 1, 1))
+            // hotel of the service is the hotel of the room booking it is added to
+            $objServiceProductOrderDetail = new ServiceProductOrderDetail($idServiceProductOrderDetail);
+            $objServiceBooking = new HotelBookingDetail((int) $objServiceProductOrderDetail->id_htl_booking_detail);
+            if (Validate::isLoadedObject($objServiceProductOrderDetail)
+                && in_array(
+                    Validate::isLoadedObject($objServiceBooking) ? $objServiceBooking->id_hotel : $objServiceProductOrderDetail->id_hotel,
+                    (array) HotelBranchInformation::getProfileAccessedHotels($this->context->employee->id_profile, 1, 1)
+                )
             ) {
                 $objOrderDetail = new OrderDetail($objServiceProductOrderDetail->id_order_detail);
                 $priceTaxExcl = $objServiceProductOrderDetail->total_price_tax_excl;
