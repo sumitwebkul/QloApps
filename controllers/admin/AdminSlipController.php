@@ -268,7 +268,9 @@ public function initPageHeaderToolbar()
 
    public function postProcess()
     {
-        if (Tools::getValue('submitCreditSlip')) {
+        if (Tools::getValue('submitCreditSlip') && $this->tabAccess['add'] !== 1) {
+            $this->errors[] = Tools::displayError('You do not have permission to add this.');
+        } elseif (Tools::getValue('submitCreditSlip')) {
             $creditSlipAmount = trim(Tools::getValue('credit_slip_amount'));
             if (empty($creditSlipAmount)) {
                 $this->errors[] = $this->l('Credit slip amount is required.');
@@ -364,6 +366,8 @@ public function initPageHeaderToolbar()
                 }
                 $this->errors[] = $this->l('No order slips were found for this period.');
             }
+        } else if (Tools::isSubmit('generateVoucher') && $this->tabAccess['edit'] !== 1) {
+            $this->errors[] = Tools::displayError('You do not have permission to edit this.');
         } else if (Tools::isSubmit('generateVoucher')) {
             if (($idOrderSlip = Tools::getValue('id_order_slip'))
                 && Validate::isLoadedObject($objOrderSlip = new OrderSlip($idOrderSlip))
