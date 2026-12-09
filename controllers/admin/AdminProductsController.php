@@ -5770,6 +5770,11 @@ class AdminProductsControllerCore extends AdminController
     {
         $roomId = (int) Tools::getValue('room_id');
         $roomTypeId = (int) Tools::getValue('room_type_id');
+        // rooms are listed only for the rooms of the hotels the employee can access
+        $objRoom = new HotelRoomInformation($roomId);
+        if (!Validate::isLoadedObject($objRoom) || !in_array($objRoom->id_hotel, (array) HotelBranchInformation::getProfileAccessedHotels($this->context->employee->id_profile, 1, 1))) {
+            die(Tools::jsonEncode(['success' => false, 'rooms' => array()]));
+        }
         $allGroups = HotelConnectedRoom::getNotConnectedRooms($roomId, $this->context->language->id);
         $rooms = isset($allGroups[$roomTypeId]) ? $allGroups[$roomTypeId]['rooms'] : array();
         die(Tools::jsonEncode(['success' => true, 'rooms' => $rooms]));
@@ -5782,6 +5787,11 @@ class AdminProductsControllerCore extends AdminController
         $objRoom = new HotelRoomInformation($roomId);
         $idProduct = (int) $objRoom->id_product;
         $idHotel = (int) $objRoom->id_hotel;
+
+        if (!Validate::isLoadedObject($objRoom) || !in_array($idHotel, (array) HotelBranchInformation::getProfileAccessedHotels($this->context->employee->id_profile, 1, 1))) {
+            $response['errors'] = array($this->l('Invalid room selected.'));
+            die(Tools::jsonEncode($response));
+        }
 
         $this->context->smarty->assign(array(
             'htl_connected_rooms' => HotelConnectedRoom::getConnectedRooms($roomId, null, null, $this->context->language->id),
@@ -5864,6 +5874,12 @@ class AdminProductsControllerCore extends AdminController
                 die(json_encode(['success' => false, 'message' => $this->l('Invalid data.')]));
             }
             $objHotelConnectedRoom = new HotelConnectedRoom($connectedId);
+            // the connection must belong to the selected room
+            if (!Validate::isLoadedObject($objHotelConnectedRoom)
+                || ((int) $objHotelConnectedRoom->id_room !== $roomId && (int) $objHotelConnectedRoom->id_room_connected !== $roomId)
+            ) {
+                die(json_encode(['success' => false, 'message' => $this->l('Invalid data.')]));
+            }
             if ($objHotelConnectedRoom->delete()) {
                 $this->context->smarty->assign(array(
                     'htl_connected_rooms' => HotelConnectedRoom::getConnectedRooms($roomId, null, null, $this->context->language->id),
