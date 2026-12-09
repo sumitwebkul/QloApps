@@ -386,7 +386,12 @@ class AdminOrderRefundRequestsController extends ModuleAdminController
                 $idRefundState = Tools::getValue('id_refund_state');
                 if (Validate::isLoadedObject($objRefundState = new OrderReturnState($idRefundState))) {
                     if ($idRefundState != $objOrderReturn->state) {
-                        if ($objRefundState->refunded) {
+                        // the status of a request which is already refunded can not be changed again
+                        if (Validate::isLoadedObject($objCurrentState = new OrderReturnState((int) $objOrderReturn->state))
+                            && $objCurrentState->refunded
+                        ) {
+                            $this->errors[] = $this->l('This request has already been refunded.');
+                        } elseif ($objRefundState->refunded) {
                             $refundedAmounts = Tools::getValue('refund_amounts');
                             if ($idsReturnDetail && count($idsReturnDetail)) {
                                 if ($refundedAmounts) {
@@ -411,11 +416,6 @@ class AdminOrderRefundRequestsController extends ModuleAdminController
                                     $totalRefundAmount = array_sum($refundedAmounts);
                                     if ($totalRefundAmount > $orderTotalPaid) {
                                         $this->errors[] = $this->l('Refund amount cannot be more than the amount paid for the order.');
-                                    }
-                                    if (Validate::isLoadedObject($objCurrentState = new OrderReturnState((int) $objOrderReturn->state))
-                                        && $objCurrentState->refunded
-                                    ) {
-                                        $this->errors[] = $this->l('This request has already been refunded.');
                                     }
                                     if (Tools::isSubmit('generateCreditSlip')) {
                                         if ($totalRefundAmount <= 0) {
