@@ -766,8 +766,13 @@ class AdminHotelFeaturePricesSettingsController extends ModuleAdminController
         $idHotel = (int) Tools::getValue('id_hotel');
         $objHotelRoomType = new HotelRoomType();
         $hotelRoomTypes = array();
+        $accessedHotels = (array) HotelBranchInformation::getProfileAccessedHotels($this->context->employee->id_profile, 1, 1);
 
         if ($idHotel > 0) {
+            if (!in_array($idHotel, $accessedHotels)) {
+                $this->ajaxDie(json_encode($response));
+            }
+
             if ($hotelRoomTypes = $objHotelRoomType->getRoomTypeByHotelId($idHotel, $this->context->language->id)) {
                 $objHotelBranchInformation = new HotelBranchInformation($idHotel, $this->context->language->id);
                 foreach ($hotelRoomTypes as &$hotelRoomType) {
@@ -777,6 +782,9 @@ class AdminHotelFeaturePricesSettingsController extends ModuleAdminController
         } else if ($allHotelRoomTypes = $objHotelRoomType->getAllRoomTypes()) {
             $hotels = array();
             foreach ($allHotelRoomTypes as $hotelRoomType) {
+                if (!in_array($hotelRoomType['id_hotel'], $accessedHotels)) {
+                    continue;
+                }
                 if (!array_key_exists($hotelRoomType['id_hotel'], $hotels)) {
                     $hotels[$hotelRoomType['id_hotel']] = new HotelBranchInformation(
                         $hotelRoomType['id_hotel'],
