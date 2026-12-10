@@ -2566,6 +2566,8 @@ class AdminProductsControllerCore extends AdminController
                 $this->errors[] = Tools::displayError('Please select a hotel');
             } else if (!Validate::isLoadedObject($objHotel = new HotelBranchInformation($id_hotel))) {
                 $this->errors[] = Tools::displayError('Selected Hotel not found');
+            } else if (!in_array($objHotel->id, (array) HotelBranchInformation::getProfileAccessedHotels($this->context->employee->id_profile, 1, 1))) {
+                $this->errors[] = Tools::displayError('You do not have permission to use the selected hotel.');
             } else {
                 // Prevent enabling a room type when its hotel is disabled
                 if ((int)Tools::getValue('active') === 1 && isset($objHotel) && !$objHotel->active) {
