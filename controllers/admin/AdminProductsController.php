@@ -1765,6 +1765,32 @@ class AdminProductsControllerCore extends AdminController
         }
     }
 
+    /**
+     * Check whether the image belongs to a room type of a hotel the employee can access.
+     *
+     * @param int $idImage
+     * @param int $idProduct if given, the image must belong to this room type
+     * @return bool
+     */
+    protected function isImageAccessible($idImage, $idProduct = 0)
+    {
+        $objImage = new Image((int) $idImage);
+        if (!Validate::isLoadedObject($objImage)
+            || ($idProduct && (int) $objImage->id_product !== (int) $idProduct)
+        ) {
+            return false;
+        }
+
+        $objHotelRoomType = new HotelRoomType();
+        $roomTypeInfo = $objHotelRoomType->getRoomTypeInfoByIdProduct((int) $objImage->id_product);
+
+        return $roomTypeInfo
+            && in_array(
+                $roomTypeInfo['id_hotel'],
+                (array) HotelBranchInformation::getProfileAccessedHotels($this->context->employee->id_profile, 1, 1)
+            );
+    }
+
     public function ajaxProcessUpdateImagePosition()
     {
         if ($this->tabAccess['edit'] !== 1) {
@@ -1776,6 +1802,9 @@ class AdminProductsControllerCore extends AdminController
             $json = stripslashes($json);
             $images = json_decode($json, true);
             foreach ($images as $id => $position) {
+                if (!$this->isImageAccessible((int) $id)) {
+                    return die(json_encode(array('error' => $this->l('You do not have the right permission'))));
+                }
                 $img = new Image((int)$id);
                 $img->position = (int)$position;
                 $res &= $img->update();
@@ -1791,6 +1820,9 @@ class AdminProductsControllerCore extends AdminController
     public function ajaxProcessUpdateCover()
     {
         if ($this->tabAccess['edit'] !== 1) {
+            return die(json_encode(array('error' => $this->l('You do not have the right permission'))));
+        }
+        if (!$this->isImageAccessible((int) Tools::getValue('id_image'), (int) Tools::getValue('id_product'))) {
             return die(json_encode(array('error' => $this->l('You do not have the right permission'))));
         }
         Image::deleteCover((int)Tools::getValue('id_product'));
@@ -1810,6 +1842,9 @@ class AdminProductsControllerCore extends AdminController
     public function ajaxProcessDeleteProductImage()
     {
         if ($this->tabAccess['edit'] !== 1) {
+            return die(json_encode(array('error' => $this->l('You do not have the right permission'))));
+        }
+        if (!$this->isImageAccessible((int) Tools::getValue('id_image'))) {
             return die(json_encode(array('error' => $this->l('You do not have the right permission'))));
         }
         $this->display = 'content';
