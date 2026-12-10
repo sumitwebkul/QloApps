@@ -2547,23 +2547,8 @@ class HotelBookingDetail extends ObjectModel
                     OrderTaxDetail::hardDeleteForBooking($idHotelBooking, array());
                 }
 
-                $totalPaid  = (float)$objOrder->getTotalPaid();
-                $orderTotal = (float)$objOrder->getOrderTotal();
-                $currentState = $objOrder->getCurrentOrderState();
-                if (Validate::isLoadedObject($currentState)) {
-                    $idEmployee = (int) $context->employee->id;
-                    if ($totalPaid < $orderTotal && $currentState->id == Configuration::get('PS_OS_PAYMENT_ACCEPTED')) {
-                        $objOrder->setCurrentState(
-                            Configuration::get('PS_OS_PARTIAL_PAYMENT_ACCEPTED'),
-                            $idEmployee
-                        );
-                    } elseif ($totalPaid >= $orderTotal && $currentState->id == Configuration::get('PS_OS_PARTIAL_PAYMENT_ACCEPTED')) {
-                        $objOrder->setCurrentState(
-                            Configuration::get('PS_OS_PAYMENT_ACCEPTED'),
-                            $idEmployee
-                        );
-                    }
-                }
+                // set the order status according to the due amount of the changed order
+                $objOrder->syncPaymentStatus();
                 // ===============================================================
                 // END Delete Process of the old booking
                 // ===============================================================

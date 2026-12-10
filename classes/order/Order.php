@@ -1927,32 +1927,72 @@ class OrderCore extends ObjectModel
     }
 
     /**
-     * Set the order status (Awaiting payment / Partial payment accepted / Payment accepted)
-     * according to the due amount of the order. Orders in any other status
-     * (refunded, cancelled, no-show, error, checked-in/out, overbooking etc.) are left untouched.
+     * Set the order status according to the due amount of the order:
+     * Awaiting payment / Partial payment accepted / Payment accepted, or their overbooking
+     * equivalents (Not paid / Partial / Paid) if the order is currently in an overbooking status.
+     * Orders in Awaiting remote payment / Remote payment accepted move between those two (Partial payment
+     * accepted in between). Orders in Processing in progress move to Partial / Complete payment once a
+     * payment is received. Orders in any other status (refunded, cancelled, no-show, error etc.) are left untouched.
      *
      * @param bool $useEmail whether to email the customer about the change
      * @return bool whether the order status was actually changed
      */
     public function syncPaymentStatus($useEmail = false)
     {
-        $idAwaiting = (int) Configuration::get('PS_OS_AWAITING_PAYMENT');
-        $idPartial = (int) Configuration::get('PS_OS_PARTIAL_PAYMENT_ACCEPTED');
-        $idComplete = (int) Configuration::get('PS_OS_PAYMENT_ACCEPTED');
+        // Payment level (awaiting / partial / complete) => order status, for the normal and the overbooking statuses
+        $normalStatusGroup = array(
+            'awaiting' => (int) Configuration::get('PS_OS_AWAITING_PAYMENT'),
+            'partial' => (int) Configuration::get('PS_OS_PARTIAL_PAYMENT_ACCEPTED'),
+            'complete' => (int) Configuration::get('PS_OS_PAYMENT_ACCEPTED'),
+        );
+        $paymentStatusGroups = array(
+            $normalStatusGroup,
+            array(
+                'awaiting' => (int) Configuration::get('PS_OS_OVERBOOKING_UNPAID'),
+                'partial' => (int) Configuration::get('PS_OS_OVERBOOKING_PARTIAL_PAID'),
+                'complete' => (int) Configuration::get('PS_OS_OVERBOOKING_PAID'),
+            ),
+            // there is no partial remote payment status, so the normal partial payment status is used
+            array(
+                'awaiting' => (int) Configuration::get('PS_OS_AWAITING_REMOTE_PAYMENT'),
+                'partial' => (int) Configuration::get('PS_OS_PARTIAL_PAYMENT_ACCEPTED'),
+                'complete' => (int) Configuration::get('PS_OS_REMOTE_PAYMENT_ACCEPTED'),
+            ),
+        );
 
-        if (!in_array((int) $this->current_state, array($idAwaiting, $idPartial, $idComplete))) {
+        // Only payment related statuses are synced, any other status is left untouched
+        $statusGroup = false;
+        foreach ($paymentStatusGroups as $group) {
+            if (in_array((int) $this->current_state, $group)) {
+                $statusGroup = $group;
+                break;
+            }
+        }
+
+        // Processing in progress is an in-flight status, it moves to the normal payment statuses
+        // once some payment is received and is kept as it is until then
+        $isInFlight = ((int) $this->current_state == (int) Configuration::get('PS_OS_PROCESSING'));
+        if ($isInFlight) {
+            $statusGroup = $normalStatusGroup;
+        }
+
+        if (!$statusGroup) {
             return false;
         }
 
         // getTotalPaid() rounds to 2 decimals, so use total_paid_real to compare at the configured precision
         $totalPaid = Tools::ps_round($this->total_paid_real, _PS_PRICE_COMPUTE_PRECISION_);
         $orderTotal = Tools::ps_round($this->getOrderTotal(), _PS_PRICE_COMPUTE_PRECISION_);
+        if ($isInFlight && $totalPaid <= 0) {
+            return false;
+        }
+
         if ($totalPaid <= 0 && $orderTotal > 0) {
-            $idOrderState = $idAwaiting;
+            $idOrderState = $statusGroup['awaiting'];
         } elseif ($totalPaid < $orderTotal) {
-            $idOrderState = $idPartial;
+            $idOrderState = $statusGroup['partial'];
         } else {
-            $idOrderState = $idComplete;
+            $idOrderState = $statusGroup['complete'];
         }
 
         if (!$idOrderState || $idOrderState == (int) $this->current_state) {

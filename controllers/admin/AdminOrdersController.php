@@ -6262,31 +6262,8 @@ class AdminOrdersControllerCore extends AdminController
         if ($objOrder->getOrderCompleteRefundStatus()) {
             $objOrder->syncRefundStatus(false);
         } else {
-            $currentOrderState = $objOrder->getCurrentOrderState();
-            if ($currentOrderState->paid == 1) {                 
-                // calculate due amount
-                $dueAmount = $objOrder->total_paid_tax_incl - $objOrder->total_paid_real;
-                if ($dueAmount > 0) {
-                    $psOsPartialPaymentAccepted = Configuration::get('PS_OS_PARTIAL_PAYMENT_ACCEPTED');
-                    $psOSPaymentComplete = Configuration::get('PS_OS_PAYMENT_ACCEPTED');
-
-                    if ($objOrder->total_paid_real == 0) {
-                        $targetState = Configuration::get('PS_OS_AWAITING_PAYMENT');
-                    } elseif ($currentOrderState->id != $psOsPartialPaymentAccepted) {
-                        $targetState = $psOsPartialPaymentAccepted;
-                    }
-                    $objOrderHistory = new OrderHistory();
-                    $objOrderHistory->id_order = $objOrder->id;
-                    $objOrderHistory->id_employee = (int) $this->context->employee->id;
-                    $useExistingPayment = false;
-                    if (!$objOrder->hasInvoice()) {
-                        $useExistingPayment = true;
-                    }
-
-                    $objOrderHistory->changeIdOrderState($targetState, $objOrder, $useExistingPayment);
-                    $objOrderHistory->add();
-                }
-            }
+            // set the order status according to the due amount of the changed order
+            $objOrder->syncPaymentStatus();
         }
     }
 
