@@ -421,7 +421,20 @@ class AdminModulesControllerCore extends AdminController
         } else {
             require_once _PS_TOOL_DIR_.'tar/Tar.php';
             $archive = new Archive_Tar($file);
-            if ($archive->extract($tmp_folder)) {
+            // entries must stay inside the destination directory
+            $archiveEntries = $archive->listContent();
+            $validEntries = is_array($archiveEntries) && count($archiveEntries);
+            if ($validEntries) {
+                foreach ($archiveEntries as $archiveEntry) {
+                    $entryName = str_replace('\\', '/', (string) $archiveEntry['filename']);
+                    if ($entryName === '' || $entryName[0] === '/' || preg_match('#(^|/)\.\.(/|$)#', $entryName) || strpos($entryName, ':') !== false) {
+                        $validEntries = false;
+                        break;
+                    }
+                }
+            }
+
+            if ($validEntries && $archive->extract($tmp_folder)) {
                 $zip_folders = scandir($tmp_folder);
                 if ($archive->extract(_PS_MODULE_DIR_)) {
                     $success = true;
