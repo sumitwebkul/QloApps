@@ -256,7 +256,16 @@ class UploaderCore
         $types = $this->getAcceptTypes();
 
         //TODO check mime type.
-        if (isset($types) && !in_array(Tools::strtolower(pathinfo($file['name'], PATHINFO_EXTENSION)), $types)) {
+        $extension = Tools::strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
+        if (isset($types)) {
+            if (!in_array($extension, $types)) {
+                $file['error'] = Tools::displayError('Filetype not allowed');
+                return false;
+            }
+        } elseif (preg_match('/^(php[0-9]*|phtml|pht|phar|phps|pgif|shtml|cgi|pl|py|sh|asp|aspx|jsp|htaccess|htpasswd)$/', $extension)
+            || Tools::strtolower($file['name']) == '.htaccess'
+        ) {
+            // when the accepted types are not set, files that can be executed by the server are never accepted
             $file['error'] = Tools::displayError('Filetype not allowed');
             return false;
         }
