@@ -1531,8 +1531,12 @@ class AdminThemesControllerCore extends AdminController
                         $this->errors[] = $this->l('Zip file seems to be broken');
                     }
                 } elseif (Tools::getValue('theme_archive_server') != '') {
-                    $filename = _PS_ALL_THEMES_DIR_.Tools::getValue('theme_archive_server');
-                    if (substr($filename, -4) != '.zip') {
+                    $archiveName = Tools::getValue('theme_archive_server');
+                    $filename = _PS_ALL_THEMES_DIR_.$archiveName;
+                    if ($archiveName !== basename($archiveName) || $archiveName === '..') {
+                        // The archive must be a file placed directly in the themes directory
+                        $this->errors[] = $this->l('Invalid zip file location');
+                    } elseif (substr($filename, -4) != '.zip') {
                         $this->errors[] = $this->l('Only zip files are allowed');
                     } elseif (!copy($filename, $sandbox.Theme::UPLOADED_THEME_DIR_NAME.'.zip')) {
                         $this->errors[] = $this->l('An error has occurred during the file copy.');

@@ -2861,8 +2861,20 @@ exit;
             mkdir($to_dir, 0777);
         }
         $zip = new ZipArchive();
-        if ($zip->open($from_file) === true && $zip->extractTo($to_dir) && $zip->close()) {
-            return true;
+        if ($zip->open($from_file) === true) {
+            // entries must stay inside the destination directory
+            for ($i = 0; $i < $zip->numFiles; $i++) {
+                $entryName = str_replace('\\', '/', (string) $zip->getNameIndex($i));
+                if ($entryName === '' || $entryName[0] === '/' || preg_match('#(^|/)\.\.(/|$)#', $entryName) || strpos($entryName, ':') !== false) {
+                    $zip->close();
+
+                    return false;
+                }
+            }
+
+            if ($zip->extractTo($to_dir) && $zip->close()) {
+                return true;
+            }
         }
 
         return false;
