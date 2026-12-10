@@ -975,7 +975,9 @@ class AdminOrdersControllerCore extends AdminController
     public function ajaxProcessInitRoomAllotmentCommentModal()
     {
         $response['hasError'] = 1;
-        if (Validate::isLoadedObject($objBookingDetail = new HotelBookingDetail(Tools::getValue('id_hotel_booking')))) {
+        if (Validate::isLoadedObject($objBookingDetail = new HotelBookingDetail(Tools::getValue('id_hotel_booking')))
+            && in_array($objBookingDetail->id_hotel, (array) HotelBranchInformation::getProfileAccessedHotels($this->context->employee->id_profile, 1, 1))
+        ) {
             if ($objBookingDetail->booking_type == HotelBookingDetail::ALLOTMENT_MANUAL) {
                 // get booking information by order
                 $this->context->smarty->assign('comment', $objBookingDetail->comment);
@@ -4095,6 +4097,11 @@ class AdminOrdersControllerCore extends AdminController
         $idHotel = (int) Tools::getValue('id_hotel');
         $objHotelRoomType = new HotelRoomType();
         $hotelRoomTypes = array();
+        $accessedHotels = (array) HotelBranchInformation::getProfileAccessedHotels($this->context->employee->id_profile, 1, 1);
+
+        if ($idHotel > 0 && !in_array($idHotel, $accessedHotels)) {
+            $this->ajaxDie(json_encode($response));
+        }
 
         if ($idHotel > 0) {
             $hotelRoomTypes = $objHotelRoomType->getRoomTypeByHotelId($idHotel, $this->context->language->id);
@@ -4108,6 +4115,10 @@ class AdminOrdersControllerCore extends AdminController
             if (is_array($allHotelRoomTypes) && count($allHotelRoomTypes)) {
                 $hotels = array();
                 foreach ($allHotelRoomTypes as $hotelRoomType) {
+                    if (!in_array($hotelRoomType['id_hotel'], $accessedHotels)) {
+                        continue;
+                    }
+
                     if (!array_key_exists($hotelRoomType['id_hotel'], $hotels)) {
                         $hotels[$hotelRoomType['id_hotel']] = new HotelBranchInformation(
                             $hotelRoomType['id_hotel'],
@@ -4148,6 +4159,10 @@ class AdminOrdersControllerCore extends AdminController
 
         $idHotel = (int) Tools::getValue('id_hotel');
         $idProduct = (int) Tools::getValue('id_product');
+
+        if (!in_array($idHotel, (array) HotelBranchInformation::getProfileAccessedHotels($this->context->employee->id_profile, 1, 1))) {
+            $this->ajaxDie(json_encode($response));
+        }
 
         $hotelRoomsInfo = HotelRoomInformation::getHotelRoomsInfo($idHotel, $idProduct);
 
@@ -4685,7 +4700,7 @@ class AdminOrdersControllerCore extends AdminController
 
     public function ajaxProcessSendMailValidateOrder()
     {
-        if ($this->tabAccess['edit'] === 1) {
+        if ($this->canEditCart((int) Tools::getValue('id_cart'))) {
             $cart = new Cart((int)Tools::getValue('id_cart'));
             if (Validate::isLoadedObject($cart)) {
                 $customer = new Customer((int)$cart->id_customer);
@@ -7937,6 +7952,15 @@ class AdminOrdersControllerCore extends AdminController
             && ($dateTo = Tools::getValue('date_to'))
             && ($idHtlBooking = Tools::getValue('id_htl_booking'))
         ) {
+            // The booking must belong to the order and to a hotel the employee can access
+            $objBookingToCheck = new HotelBookingDetail((int) $idHtlBooking);
+            if (!Validate::isLoadedObject($objBookingToCheck)
+                || (int) $objBookingToCheck->id_order !== (int) $idOrder
+                || !in_array($objBookingToCheck->id_hotel, (array) HotelBranchInformation::getProfileAccessedHotels($this->context->employee->id_profile, 1, 1))
+            ) {
+                die(Tools::jsonEncode(array('hasError' => 1)));
+            }
+
             $smartyVars = array();
             $objOrder = new Order($idOrder);
             $objCurrency = new Currency($objOrder->id_currency);
@@ -8313,7 +8337,9 @@ class AdminOrdersControllerCore extends AdminController
             $idBookingDetail = Tools::getValue('id_booking_detail');
             if ($selectedServices = Tools::getValue('selected_service')) {
                 // valiadate services being added
-                if (Validate::isLoadedObject($objHotelBookingDetail = new HotelBookingDetail($idBookingDetail))) {
+                if (Validate::isLoadedObject($objHotelBookingDetail = new HotelBookingDetail($idBookingDetail))
+                    && in_array($objHotelBookingDetail->id_hotel, (array) HotelBranchInformation::getProfileAccessedHotels($this->context->employee->id_profile, 1, 1))
+                ) {
                     $objOrder = new Order($objHotelBookingDetail->id_order);
                     $objOrderDetail = new OrderDetail($objHotelBookingDetail->id_order_detail);
                     $objOrderInvoice = new OrderInvoice($objOrderDetail->id_order_invoice);
@@ -8614,7 +8640,9 @@ class AdminOrdersControllerCore extends AdminController
             if (Configuration::get('PS_ALLOW_CREATE_CUSTOM_SERVICES_IN_BOOKING')) {
                 $idBookingDetail = Tools::getValue('id_booking_detail');
                 // valiadate services being added
-                if (Validate::isLoadedObject($objHotelBookingDetail = new HotelBookingDetail($idBookingDetail))) {
+                if (Validate::isLoadedObject($objHotelBookingDetail = new HotelBookingDetail($idBookingDetail))
+                    && in_array($objHotelBookingDetail->id_hotel, (array) HotelBranchInformation::getProfileAccessedHotels($this->context->employee->id_profile, 1, 1))
+                ) {
                     $objHotelCartBookingData = new HotelCartBookingData();
                     if ($roomHtlCartInfo = $objHotelCartBookingData->getRoomRowByIdProductIdRoomInDateRange(
                         $objHotelBookingDetail->id_cart,
