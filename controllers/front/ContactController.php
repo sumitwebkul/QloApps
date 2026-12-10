@@ -77,6 +77,8 @@ class ContactControllerCore extends FrontController
                 $this->errors[] = Tools::displayError('An error occurred during the file-upload process.');
             } elseif (!empty($file_attachment['name']) && !in_array(Tools::strtolower(substr($file_attachment['name'], -4)), $extension) && !in_array(Tools::strtolower(substr($file_attachment['name'], -5)), $extension)) {
                 $this->errors[] = Tools::displayError('Bad file extension');
+            } elseif (!empty($file_attachment['name']) && !$this->isAttachmentContentValid($file_attachment)) {
+                $this->errors[] = Tools::displayError('Bad file content');
             } elseif ($url === false || !empty($url) || $saveContactKey != (Tools::getValue('contactKey'))) {
                 $this->errors[] = Tools::displayError('An error occurred while sending the message.');
             } else {
@@ -410,5 +412,45 @@ class ContactControllerCore extends FrontController
             $id_order = (int)Tools::getValue('id_order');
         }
         return (int)$id_order;
+    }
+
+    /**
+     * Check that the content of the uploaded attachment matches its extension.
+     *
+     * @param array $fileAttachment uploaded file data
+     * @return bool
+     */
+    protected function isAttachmentContentValid($fileAttachment)
+    {
+        $extension = Tools::strtolower(pathinfo($fileAttachment['name'], PATHINFO_EXTENSION));
+        $tmpName = $fileAttachment['tmp_name'];
+        if (!is_uploaded_file($tmpName)) {
+            return false;
+        }
+
+        if (in_array($extension, array('jpg', 'jpeg', 'png', 'gif'))) {
+            return (bool) @getimagesize($tmpName);
+        }
+
+        $signatures = array(
+            'pdf' => array('%PDF-'),
+            'zip' => array("PK\x03\x04", "PK\x05\x06"),
+            'docx' => array("PK\x03\x04"),
+            'doc' => array("\xD0\xCF\x11\xE0"),
+            'rtf' => array('{\\rtf'),
+        );
+        if (isset($signatures[$extension])) {
+            $header = (string) file_get_contents($tmpName, false, null, 0, 8);
+            foreach ($signatures[$extension] as $signature) {
+                if (strpos($header, $signature) === 0) {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        // other allowed types (txt) have no signature to check
+        return true;
     }
 }
