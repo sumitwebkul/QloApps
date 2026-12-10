@@ -160,9 +160,9 @@
 							</td>
 							<td>
 								{if isset($restrictionInfo['id_rt_restriction'])}
-									<input type="hidden" name="id_rt_restriction[]" value="{$restrictionInfo['id_rt_restriction']}">
+									<input type="hidden" name="id_rt_restriction[]" value="{$restrictionInfo['id_rt_restriction']|intval}">
 								{/if}
-								<a href="#" class="btn btn-default delete_date_restriction" {if isset($restrictionInfo['id_rt_restriction'])}data-id-rt-restriction="{$restrictionInfo['id_rt_restriction']}"{/if}><i class="icon-trash"></i></a>
+								<a href="#" class="btn btn-default delete_date_restriction" {if isset($restrictionInfo['id_rt_restriction'])}data-id-rt-restriction="{$restrictionInfo['id_rt_restriction']|intval}"{/if}><i class="icon-trash"></i></a>
 							</td>
 						</tr>
 					{/foreach}

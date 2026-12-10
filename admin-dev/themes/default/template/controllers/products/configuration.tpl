@@ -89,10 +89,11 @@
 					{/if}
 					{if isset($rooms_info) && is_array($rooms_info) && count($rooms_info)}
 						{foreach from=$rooms_info key=key item=room_info}
+							{assign var="key" value=$key|escape:'html':'UTF-8'}
 							{assign var="var_name_room_info" value="rooms_info[`$key`]"}
 							<tr class="room_data_values" data-row-index="{$key}">
                                 <td class="center">
-                                    <input type="checkbox" {if isset($room_info['id'])}value="{$room_info['id']}"{else}disabled{/if} name="selected_room_ids[]">
+                                    <input type="checkbox" {if isset($room_info['id'])}value="{$room_info['id']|intval}"{else}disabled{/if} name="selected_room_ids[]">
 								</td>
 								<td class="col-sm-1 center">
 									<input class="form-control" type="text" value="{$room_info['room_num']|escape:'html':'UTF-8'}" name="{$var_name_room_info|cat:'[room_num]'}">
@@ -103,7 +104,7 @@
 								<td class="col-sm-2 center">
 									<select class="form-control room_status" name="{$var_name_room_info|cat:'[id_status]'}">
 										{foreach from=$rm_status item=room_stauts}
-											<option value="{$room_stauts['id']}" {if $room_info['id_status'] == {$room_stauts['id']}}selected="selected"{/if}>{$room_stauts['status']|escape:'html':'UTF-8'}</option>
+											<option value="{$room_stauts['id']|intval}" {if $room_info['id_status'] == {$room_stauts['id']|intval}}selected="selected"{/if}>{$room_stauts['status']|escape:'html':'UTF-8'}</option>
 										{/foreach}
 									</select>
 								</td>
@@ -111,7 +112,7 @@
 									<input type="text" class="form-control room_comment" value="{if isset($room_info['comment'])}{$room_info['comment']|escape:'html':'UTF-8'}{/if}" name="{$var_name_room_info|cat:'[comment]'}">
 								</td>
 								<td class="col-sm-2 center">
-									<a class="btn btn-default deactiveDatesModal" data-toggle="modal" data-target="#deactiveDatesModal" data-id-room="{if isset($room_info['id'])}{$room_info['id']}{/if}">{if isset($room_info['disable_dates_json']) && json_decode($room_info['disable_dates_json'])}{l s='View Dates'}{else}{l s='Add Dates'}{/if}
+									<a class="btn btn-default deactiveDatesModal" data-toggle="modal" data-target="#deactiveDatesModal" data-id-room="{if isset($room_info['id'])}{$room_info['id']|intval}{/if}">{if isset($room_info['disable_dates_json']) && json_decode($room_info['disable_dates_json'])}{l s='View Dates'}{else}{l s='Add Dates'}{/if}
 									</a>
 									<input type="hidden" class="form-control disable_dates_json" name="{$var_name_room_info|cat:'[disable_dates_json]'}" {if isset($room_info['disable_dates_json'])}value="{$room_info['disable_dates_json']|escape:'html':'UTF-8'}"{/if}>
 								</td>
@@ -140,10 +141,10 @@
 									{if isset($room_info['id'])}
                                         {if isset($room_info['booked_dates']) && json_decode($room_info['booked_dates'])}
                                             <input type="hidden" class="booked-dates" name="{$var_name_room_info|cat:'[booked_dates]'}" value='{$room_info['booked_dates']|escape:'html':'UTF-8'}'>
-                                            <a href="#" class="view_htl_room btn btn-default" data-toggle="modal" data-target="#room-dates-modal" data-id-room="{$room_info['id']}"><i class="icon-info"></i></a>
+                                            <a href="#" class="view_htl_room btn btn-default" data-toggle="modal" data-target="#room-dates-modal" data-id-room="{$room_info['id']|intval}"><i class="icon-info"></i></a>
                                         {/if}
-										<a href="#" class="rm_htl_room btn btn-default" data-id-htl-info="{$room_info['id']}"><i class="icon-trash"></i></a>
-										<input type="hidden" name="{$var_name_room_info|cat:'[id]'}" value="{$room_info['id']}">
+										<a href="#" class="rm_htl_room btn btn-default" data-id-htl-info="{$room_info['id']|intval}"><i class="icon-trash"></i></a>
+										<input type="hidden" name="{$var_name_room_info|cat:'[id]'}" value="{$room_info['id']|intval}">
 									{else}
 										<a href="#" class="remove-rooms-button btn btn-default"><i class="icon-trash"></i></a>
 									{/if}
@@ -166,7 +167,7 @@
 								<td class="col-sm-2 center">
 									<select class="form-control room_status" name="{$var_name_room_info|cat:'[id_status]'}">
 										{foreach from=$rm_status item=room_stauts}
-											<option value="{$room_stauts['id']}">{$room_stauts['status']}</option>
+											<option value="{$room_stauts['id']|intval}">{$room_stauts['status']}</option>
 										{/foreach}
 									</select>
 								</td>
@@ -376,7 +377,7 @@
                         <select class="form-control bulk_update_room_status" name="bulk_update_room_status">
                             <option value="0">{l s='Select Status'}</option>
                             {foreach from=$rm_status item=room_stauts}
-                                <option value="{$room_stauts['id']}">{$room_stauts['status']|escape:'htmlall':'UTF-8'}</option>
+                                <option value="{$room_stauts['id']|intval}">{$room_stauts['status']|escape:'htmlall':'UTF-8'}</option>
                             {/foreach}
                         </select>
                     </div>
@@ -488,7 +489,7 @@
                     <div class="col-lg-6">
                         <select class="form-control bulk_create_room_status" name="bulk_create_room_status">
                             {foreach from=$rm_status item=room_stauts}
-                                <option value="{$room_stauts['id']}">{$room_stauts['status']|escape:'htmlall':'UTF-8'}</option>
+                                <option value="{$room_stauts['id']|intval}">{$room_stauts['status']|escape:'htmlall':'UTF-8'}</option>
                             {/foreach}
                         </select>
                     </div>

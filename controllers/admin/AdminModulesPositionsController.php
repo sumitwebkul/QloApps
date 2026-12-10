@@ -454,7 +454,7 @@ class AdminModulesPositionsControllerCore extends AdminController
         }
 
         $content .= '<p>
-					<select size="25" id="em_list_'.$shop_id.'" multiple="multiple">
+					<select size="25" id="em_list_'.(int) $shop_id.'" multiple="multiple">
 					<option disabled="disabled">'.$this->l('___________ CUSTOM ___________').'</option>';
 
         // @todo do something better with controllers
