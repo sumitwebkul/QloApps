@@ -256,6 +256,13 @@ class AdminEmployeesControllerCore extends AdminController
 
         if ($this->restrict_edition) {
             $this->fields_form['input'][] = array(
+                'type' => 'password',
+                'label' => $this->l('Current password'),
+                'hint' => $this->l('Required only when changing your email address.'),
+                'name' => 'current_passwd',
+                'autocomplete' => false
+            );
+            $this->fields_form['input'][] = array(
                 'type' => 'change-password',
                 'label' => $this->l('Password'),
                 'name' => 'passwd'
@@ -414,6 +421,7 @@ class AdminEmployeesControllerCore extends AdminController
         );
 
         $this->fields_value['passwd'] = false;
+        $this->fields_value['current_passwd'] = false;
         $this->fields_value['bo_theme_css'] = $obj->bo_theme.'|'.$obj->bo_css;
 
         if (empty($obj->id)) {
@@ -558,6 +566,17 @@ class AdminEmployeesControllerCore extends AdminController
 
         // If the employee is editing its own account
         if ($this->restrict_edition) {
+            // Changing the own email address requires the current password
+            if (trim(Tools::getValue('email')) !== $employee->email) {
+                $emailChangePassword = trim(Tools::getValue('current_passwd'));
+                if (empty($emailChangePassword)
+                    || !Validate::isPasswdAdmin($emailChangePassword)
+                    || !$employee->getByEmail($employee->email, $emailChangePassword)
+                ) {
+                    $this->errors[] = Tools::displayError('Your current password is required to change your email address.');
+                }
+            }
+
             $current_password = trim(Tools::getValue('old_passwd'));
             if (Tools::getValue('passwd') && (empty($current_password) || !Validate::isPasswdAdmin($current_password) || !$employee->getByEmail($employee->email, $current_password))) {
                 $this->errors[] = Tools::displayError('Your current password is invalid.');
