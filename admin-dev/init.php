@@ -32,7 +32,8 @@ $timerStart = microtime(true);
 //	$_REQUEST['tab'] = $_REQUEST['controller'];
 try {
     $context = Context::getContext();
-    if (isset($_GET['logout'])) {
+    // logout request must carry the token of the login link
+    if (isset($_GET['logout']) && isset($context->employee) && Tools::getValue('token') === Tools::getAdminTokenLite('AdminLogin')) {
         $context->employee->logout();
     }
 

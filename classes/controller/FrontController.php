@@ -329,7 +329,9 @@ class FrontControllerCore extends Controller
 
         $currency = Tools::setCurrency($this->context->cookie);
 
-        if (isset($_GET['logout']) || ($this->context->customer->logged && Customer::isBanned($this->context->customer->id))) {
+        if ((isset($_GET['logout']) && $this->isTokenValid())
+            || ($this->context->customer->logged && Customer::isBanned($this->context->customer->id))
+        ) {
             $this->context->customer->logout();
 
             Tools::redirect(isset($_SERVER['HTTP_REFERER']) ? $_SERVER['HTTP_REFERER'] : null);

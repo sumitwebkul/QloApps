@@ -3061,7 +3061,8 @@ class AdminControllerCore extends Controller
 
         $this->context->link = new Link($protocol_link, $protocol_content);
 
-        if (isset($_GET['logout'])) {
+        // logout request must carry the token of the login link
+        if (isset($_GET['logout']) && Tools::getValue('token') === Tools::getAdminTokenLite('AdminLogin')) {
             $this->context->employee->logout();
         }
 
