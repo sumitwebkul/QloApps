@@ -98,10 +98,12 @@ class OrderPaymentDetailCore extends ObjectModel
             SELECT DISTINCT opd.*
             FROM `'._DB_PREFIX_.'order_payment_detail` opd
             LEFT JOIN `'._DB_PREFIX_.'orders` o ON (o.`id_order` = opd.`id_order`)
+            INNER JOIN `'._DB_PREFIX_.'htl_booking_detail` hbd ON (opd.`id_order` = hbd.`id_order`)
             WHERE DATE_ADD(opd.`date_add`, INTERVAL -1 DAY) <= \''.pSQL($date_to).'\'
             AND opd.`date_add` >= \''.pSQL($date_from).'\'
             AND opd.`receipt_number` > 0
-            '.Shop::addSqlRestriction(Shop::SHARE_ORDER, 'o').'
+            '.Shop::addSqlRestriction(Shop::SHARE_ORDER, 'o')
+            .HotelBranchInformation::addHotelRestriction(false, 'hbd').'
             ORDER BY opd.`date_add` ASC, opd.`id_order_payment_detail` ASC
         ');
 

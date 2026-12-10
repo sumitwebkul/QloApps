@@ -925,12 +925,14 @@ class OrderInvoiceCore extends ObjectModel
     public static function getByDeliveryDateInterval($date_from, $date_to)
     {
         $order_invoice_list = Db::getInstance()->executeS('
-			SELECT oi.*
+			SELECT DISTINCT oi.*
 			FROM `'._DB_PREFIX_.'order_invoice` oi
 			LEFT JOIN `'._DB_PREFIX_.'orders` o ON (o.`id_order` = oi.`id_order`)
+			INNER JOIN `'._DB_PREFIX_.'htl_booking_detail` hbd ON (oi.id_order = hbd.id_order)
 			WHERE DATE_ADD(oi.delivery_date, INTERVAL -1 DAY) <= \''.pSQL($date_to).'\'
 			AND oi.delivery_date >= \''.pSQL($date_from).'\'
-			'.Shop::addSqlRestriction(Shop::SHARE_ORDER, 'o').'
+			'.Shop::addSqlRestriction(Shop::SHARE_ORDER, 'o')
+            .HotelBranchInformation::addHotelRestriction(false, 'hbd').'
 			ORDER BY oi.delivery_date ASC
 		');
 
