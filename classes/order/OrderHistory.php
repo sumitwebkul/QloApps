@@ -341,7 +341,10 @@ class OrderHistoryCore extends ObjectModel
                             null,
                             null,
                             null,
-                            $invoice
+                            $invoice,
+                            null,
+                            true,
+                            false
                         );
                     }
                 }
@@ -360,7 +363,10 @@ class OrderHistoryCore extends ObjectModel
                         null,
                         null,
                         null,
-                        null
+                        null,
+                        null,
+                        true,
+                        false
                     );
                 }
             }

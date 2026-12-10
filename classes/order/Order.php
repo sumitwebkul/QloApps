@@ -1879,9 +1879,10 @@ class OrderCore extends ObjectModel
      * @param string $date
      * @param OrderInvoice $order_invoice
      * @param bool $update_payment_detail :: if false, be sure to add payment detail in payment detail table
+     * @param bool $sync_order_status :: if true, order status is updated according to the due amount after the payment is added
      * @return bool
      */
-    public function addOrderPayment($amount_paid, $payment_method = null, $payment_transaction_id = null, $currency = null, $date = null, $order_invoice = null, $payment_type = null, $update_payment_detail = true)
+    public function addOrderPayment($amount_paid, $payment_method = null, $payment_transaction_id = null, $currency = null, $date = null, $order_invoice = null, $payment_type = null, $update_payment_detail = true, $sync_order_status = true)
     {
         $order_payment = new OrderPayment();
         $order_payment->order_reference = $this->reference;
@@ -1917,7 +1918,54 @@ class OrderCore extends ObjectModel
         }
         $this->save();
 
+        // Payment detail must be saved to get the correct paid amount, so sync only in that case
+        if ($res && $update_payment_detail && $sync_order_status) {
+            $this->syncPaymentStatus();
+        }
+
         return $res;
+    }
+
+    /**
+     * Set the order status (Awaiting payment / Partial payment accepted / Payment accepted)
+     * according to the due amount of the order. Orders in any other status
+     * (refunded, cancelled, no-show, error, checked-in/out, overbooking etc.) are left untouched.
+     *
+     * @param bool $useEmail whether to email the customer about the change
+     * @return bool whether the order status was actually changed
+     */
+    public function syncPaymentStatus($useEmail = false)
+    {
+        $idAwaiting = (int) Configuration::get('PS_OS_AWAITING_PAYMENT');
+        $idPartial = (int) Configuration::get('PS_OS_PARTIAL_PAYMENT_ACCEPTED');
+        $idComplete = (int) Configuration::get('PS_OS_PAYMENT_ACCEPTED');
+
+        if (!in_array((int) $this->current_state, array($idAwaiting, $idPartial, $idComplete))) {
+            return false;
+        }
+
+        // getTotalPaid() rounds to 2 decimals, so use total_paid_real to compare at the configured precision
+        $totalPaid = Tools::ps_round($this->total_paid_real, _PS_PRICE_COMPUTE_PRECISION_);
+        $orderTotal = Tools::ps_round($this->getOrderTotal(), _PS_PRICE_COMPUTE_PRECISION_);
+        if ($totalPaid <= 0 && $orderTotal > 0) {
+            $idOrderState = $idAwaiting;
+        } elseif ($totalPaid < $orderTotal) {
+            $idOrderState = $idPartial;
+        } else {
+            $idOrderState = $idComplete;
+        }
+
+        if (!$idOrderState || $idOrderState == (int) $this->current_state) {
+            return false;
+        }
+
+        $objOrderHistory = new OrderHistory();
+        $objOrderHistory->id_order = (int) $this->id;
+        $objOrderHistory->id_employee = isset(Context::getContext()->employee->id) ? (int) Context::getContext()->employee->id : 0;
+        $objOrderHistory->changeIdOrderState($idOrderState, $this, !$this->hasInvoice());
+        $useEmail ? $objOrderHistory->addWithemail() : $objOrderHistory->add();
+
+        return true;
     }
 
     public function addOrderPaymentDetail(OrderPayment $payment, $amount = null, $order_invoice = null)
