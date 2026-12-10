@@ -59,17 +59,20 @@ class AdminHotelRoomsBookingController extends ModuleAdminController
         parent::init();
 
         // A requested hotel must be one of the hotels the employee has access to
-        if (($requestedHotel = (int) Tools::getValue('id_hotel'))
-            && !in_array($requestedHotel, (array) HotelBranchInformation::getProfileAccessedHotels($this->context->employee->id_profile, 1, 1))
-        ) {
-            if (Tools::getValue('ajax')) {
-                die(json_encode(array(
-                    'success' => false,
-                    'hasError' => true,
-                    'errors' => array(Tools::displayError('You do not have permission to view this.')),
-                )));
+        $accessedHotels = (array) HotelBranchInformation::getProfileAccessedHotels($this->context->employee->id_profile, 1, 1);
+        foreach (array('id_hotel', 'search_id_hotel') as $hotelParam) {
+            if (($requestedHotel = (int) Tools::getValue($hotelParam))
+                && !in_array($requestedHotel, $accessedHotels)
+            ) {
+                if (Tools::getValue('ajax')) {
+                    die(json_encode(array(
+                        'success' => false,
+                        'hasError' => true,
+                        'errors' => array(Tools::displayError('You do not have permission to view this.')),
+                    )));
+                }
+                unset($_GET[$hotelParam], $_POST[$hotelParam], $_REQUEST[$hotelParam]);
             }
-            unset($_GET['id_hotel'], $_POST['id_hotel'], $_REQUEST['id_hotel']);
         }
 
         if (isset($this->context->cookie->id_cart)) {
@@ -867,6 +870,27 @@ public function ajaxProcessGetCalenderData()
         $ajax_delete = Tools::getValue('ajax_delete'); // If delete from cart(not for room list delete(pagebottom tabs))
 
         $opt = Tools::getValue('opt'); // if 1 then add quantity or if 0 means delete quantity
+
+        // The room and the room type being added must belong to the (accessible) hotel of the request
+        if ($opt) {
+            $objRoomTypeToCheck = new HotelRoomType();
+            $roomTypeToCheck = $objRoomTypeToCheck->getRoomTypeInfoByIdProduct((int) $id_product);
+            if (!$roomTypeToCheck
+                || (int) $roomTypeToCheck['id_hotel'] !== (int) $id_hotel
+                || ($id_room
+                    && (!Validate::isLoadedObject($objRoomToCheck = new HotelRoomInformation((int) $id_room))
+                        || (int) $objRoomToCheck->id_hotel !== (int) $id_hotel
+                    )
+                )
+            ) {
+                $this->ajaxDie(json_encode(array(
+                    'success' => false,
+                    'hasError' => true,
+                    'errors' => array(Tools::displayError('Invalid request.')),
+                    'data' => array(),
+                )));
+            }
+        }
 
         $num_day = HotelHelper::getNumberOfDays($date_from, $date_to); //quantity of product
 
