@@ -163,6 +163,11 @@ abstract class ControllerCore
             || strpos($_SERVER['HTTP_USER_AGENT'], 'Trident') !== false)) {
             header('X-UA-Compatible: IE=edge,chrome=1');
         }
+
+        // Do not send the full URL (it can contain tokens) to other sites
+        if (!headers_sent()) {
+            header('Referrer-Policy: strict-origin-when-cross-origin');
+        }
     }
 
     /**
