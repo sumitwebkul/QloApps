@@ -873,7 +873,7 @@ class CustomerCore extends ObjectModel
             return false;
         }
         if (empty($password)) {
-            $password = Tools::passwdGen(8, 'RANDOM');
+            $password = Tools::passwdGen(12, 'RANDOM');
         }
         if (!Validate::isPasswd($password)) {
             return false;
