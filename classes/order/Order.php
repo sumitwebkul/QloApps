@@ -1963,7 +1963,7 @@ class OrderCore extends ObjectModel
         // Only payment related statuses are synced, any other status is left untouched
         $statusGroup = false;
         foreach ($paymentStatusGroups as $group) {
-            if (in_array((int) $this->current_state, $group)) {
+            if ($this->current_state && in_array((int) $this->current_state, $group)) {
                 $statusGroup = $group;
                 break;
             }
@@ -2002,7 +2002,8 @@ class OrderCore extends ObjectModel
         $objOrderHistory = new OrderHistory();
         $objOrderHistory->id_order = (int) $this->id;
         $objOrderHistory->id_employee = isset(Context::getContext()->employee->id) ? (int) Context::getContext()->employee->id : 0;
-        $objOrderHistory->changeIdOrderState($idOrderState, $this, !$this->hasInvoice());
+        // status is set according to the payments already received, so no remaining payment must be added
+        $objOrderHistory->changeIdOrderState($idOrderState, $this, !$this->hasInvoice(), false);
         $useEmail ? $objOrderHistory->addWithemail() : $objOrderHistory->add();
 
         return true;
