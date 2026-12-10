@@ -74,7 +74,7 @@ class QloHotelReviewDefaultModuleFrontController extends ModuleFrontController
             $errors['general'][] = $objModule->l('Invalid hotel ID.', 'default');
         }
 
-        if (!Validate::isUnsignedInt($ratingOverall) || (int) $ratingOverall > 5) {
+        if (!Validate::isUnsignedInt($ratingOverall) || (int) $ratingOverall < 1 || (int) $ratingOverall > 5) {
             $errors['general'][] = $objModule->l('Invalid rating.', 'default');
         }
 

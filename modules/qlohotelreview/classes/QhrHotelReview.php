@@ -149,24 +149,47 @@ class QhrHotelReview extends ObjectModel
         return Cache::retrieve($cache_id);
     }
 
+    /**
+     * Save the ratings given to the review categories. Ratings of unknown categories
+     * and ratings that are not a number from 0 to 5 are ignored.
+     *
+     * @param array $categoryRatings ratings by id category
+     * @return bool
+     */
     public function addCategoryRatings($categoryRatings)
     {
-        if (!$categoryRatings) {
+        if (!$categoryRatings || !is_array($categoryRatings)) {
             return true;
         }
+
+        $validCategories = array_map('intval', array_column((array) QhrCategory::getAll(), 'id_category'));
+
         // delete all first
         Db::getInstance()->delete('qhr_review_category_rating', 'id_hotel_review = '.(int) $this->id);
 
         // insert now
         $rows = array();
         foreach ($categoryRatings as $idCategory => $rating) {
+            if (!Validate::isUnsignedInt($idCategory)
+                || !in_array((int) $idCategory, $validCategories)
+                || !is_numeric($rating)
+                || (float) $rating < 0
+                || (float) $rating > 5
+            ) {
+                continue;
+            }
+
             $rows[] = array(
                 'id_hotel_review' => (int) $this->id,
                 'id_category' => (int) $idCategory,
                 'rating' => (float) $rating
             );
         }
-        Db::getInstance()->insert('qhr_review_category_rating', $rows);
+
+        if ($rows) {
+            Db::getInstance()->insert('qhr_review_category_rating', $rows);
+        }
+
         return true;
     }
 
