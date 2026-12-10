@@ -5249,6 +5249,11 @@ class AdminProductsControllerCore extends AdminController
         if ($this->tabAccess['edit'] === 1) {
             if (!Validate::isDate($dateFrom) || !Validate::isDate($dateTo)) {
                 $this->errors[] = $this->l('Please select a valid date range to disable this room');
+            } else if ($idRoom
+                && Validate::isLoadedObject($objHotelRoomInfo = new HotelRoomInformation((int) $idRoom))
+                && !in_array($objHotelRoomInfo->id_hotel, (array) HotelBranchInformation::getProfileAccessedHotels($this->context->employee->id_profile, 1, 1))
+            ) {
+                $this->errors[] = Tools::displayError('You do not have permission to perform this operation.');
             } else if ($idRoom && Validate::isLoadedObject($objHotelRoomInfo = new HotelRoomInformation((int) $idRoom))) {
                 $dateTo = date('Y-m-d', strtotime($dateTo));
                 $objHotelBookingDetail = new HotelBookingDetail();
@@ -5263,6 +5268,7 @@ class AdminProductsControllerCore extends AdminController
                 } else {
                     if (!Tools::getValue('id_disable_date')
                         || !Validate::isLoadedObject($objHotelRoomDisableDates = new HotelRoomDisableDates((int) Tools::getValue('id_disable_date')))
+                        || (int) $objHotelRoomDisableDates->id_room !== $idRoom
                     ) {
                         $objHotelRoomDisableDates = new HotelRoomDisableDates();
                         $objHotelRoomDisableDates->id_room_type = $idProduct;
@@ -5311,7 +5317,11 @@ class AdminProductsControllerCore extends AdminController
         $dateFrom = date('Y-m-d', strtotime(Tools::getValue('date_from')));
         $dateTo = date('Y-m-d', strtotime(Tools::getValue('date_to')));
         if ($this->tabAccess['edit'] === 1) {
-            if (!Tools::getValue('date_from') || !Tools::getValue('date_to')) {
+            if (!Validate::isLoadedObject($objRoomToCheck = new HotelRoomInformation($idRoom))
+                || !in_array($objRoomToCheck->id_hotel, (array) HotelBranchInformation::getProfileAccessedHotels($this->context->employee->id_profile, 1, 1))
+            ) {
+                $this->errors[] = Tools::displayError('You do not have permission to perform this operation.');
+            } elseif (!Tools::getValue('date_from') || !Tools::getValue('date_to')) {
                 $this->errors[] = Tools::displayError('Please select valid date range.');
             } else {
                 $objRoomDisableDates = new HotelRoomDisableDates();
@@ -5378,8 +5388,10 @@ class AdminProductsControllerCore extends AdminController
     public function ajaxProcessGetDisableDates()
     {
         $response['status'] = false;
-        if (($idRoom = Tools::getValue('id_room'))
-            && Validate::isLoadedObject(new HotelRoomInformation($idRoom))
+        if ($this->tabAccess['view'] === 1
+            && ($idRoom = (int) Tools::getValue('id_room'))
+            && Validate::isLoadedObject($objRoomToCheck = new HotelRoomInformation($idRoom))
+            && in_array($objRoomToCheck->id_hotel, (array) HotelBranchInformation::getProfileAccessedHotels($this->context->employee->id_profile, 1, 1))
         ) {
             $objRoomDisableDates = new HotelRoomDisableDates();
             $disableDates = $objRoomDisableDates->getRoomDisableDates($idRoom);
@@ -5399,6 +5411,8 @@ class AdminProductsControllerCore extends AdminController
             if (empty($this->errors)
                 && (int) $idDisableDate
                 && Validate::isLoadedObject($objRoomDisableDates = new HotelRoomDisableDates($idDisableDate))
+                && Validate::isLoadedObject($objRoomToCheck = new HotelRoomInformation((int) $objRoomDisableDates->id_room))
+                && in_array($objRoomToCheck->id_hotel, (array) HotelBranchInformation::getProfileAccessedHotels($this->context->employee->id_profile, 1, 1))
             ) {
                 if (!$objRoomDisableDates->delete()) {
                     $this->errors[] = Tools::displayError('An error occurred while trying to perform this operation.');
