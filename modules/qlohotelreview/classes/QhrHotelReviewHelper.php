@@ -145,7 +145,8 @@ class QhrHotelReviewHelper
     public static function createDirectory($dir)
     {
         if (!file_exists($dir)) {
-            if (!mkdir($dir)) {
+            // recursive: the folder of review id 12 is 1/2/ and its parent may not exist yet
+            if (!mkdir($dir, 0755, true)) {
                 return false;
             }
             $src = _PS_MODULE_DIR_.'qlohotelreview/index.php';
