@@ -458,8 +458,65 @@ class AdminHotelRoomModuleSettingController extends ModuleAdminController
         }
     }
 
+    /**
+     * Checks that a room block belongs to a room type of a hotel the employee can access.
+     *
+     * @param int $idRoomBlock
+     *
+     * @return bool
+     */
+    protected function canAccessRoomBlock($idRoomBlock)
+    {
+        $objRoomBlock = new WkHotelRoomDisplay((int) $idRoomBlock);
+        if (!Validate::isLoadedObject($objRoomBlock)) {
+            return false;
+        }
+        $objHotelRoomType = new HotelRoomType();
+        $roomTypeInfo = $objHotelRoomType->getRoomTypeInfoByIdProduct((int) $objRoomBlock->id_product);
+        $idsHotel = array_column((array) $this->hotelList, 'id_hotel');
+
+        return $roomTypeInfo && in_array($roomTypeInfo['id_hotel'], $idsHotel);
+    }
+
+    /**
+     * Adds an error when a selected room block belongs to a hotel the employee can not access.
+     *
+     * @return bool
+     */
+    protected function checkSelectedRoomBlocksAccess()
+    {
+        if (is_array($this->boxes) && !empty($this->boxes)) {
+            foreach ($this->boxes as $idRoomBlock) {
+                if (!$this->canAccessRoomBlock($idRoomBlock)) {
+                    $this->errors[] = $this->l('You do not have permission to edit this.');
+
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Deletes the selected room blocks only when all of them belong to accessible hotels.
+     *
+     * @return bool
+     */
+    protected function processBulkDelete()
+    {
+        if (!$this->checkSelectedRoomBlocksAccess()) {
+            return false;
+        }
+
+        return parent::processBulkDelete();
+    }
+
     protected function processBulkStatusSelection($status)
     {
+        if (!$this->checkSelectedRoomBlocksAccess()) {
+            return false;
+        }
         if (is_array($this->boxes) && !empty($this->boxes)) {
             foreach ($this->boxes as $id) {
                 if (Validate::isLoadedObject($object = new WkHotelRoomDisplay($id))) {
@@ -490,7 +547,11 @@ class AdminHotelRoomModuleSettingController extends ModuleAdminController
         $idRoomBlock = (int) Tools::getValue('id');
         $positions = Tools::getValue('room_block');
 
-        foreach ($positions as $position => $value) {
+        if (!(int) $this->tabAccess['edit'] || !$this->canAccessRoomBlock($idRoomBlock)) {
+            die('{"hasError" : true, "errors" : "'.addslashes($this->l('You do not have permission to edit this.')).'"}');
+        }
+
+        foreach ((array) $positions as $position => $value) {
             $pos = explode('_', $value);
 
             if (isset($pos[2]) && (int) $pos[2] === $idRoomBlock) {
