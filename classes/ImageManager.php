@@ -249,8 +249,13 @@ class ImageManagerCore
         }
 
         $src_image = ImageManager::create($type, $src_file);
-        if ($rotate) {
+        if ($src_image && $rotate) {
             $src_image = imagerotate($src_image, $rotate, 0);
+        }
+        // the file passed the type check but GD can not read it (damaged or crafted image)
+        if (!$src_image) {
+            @imagedestroy($dest_image);
+            return !($error = self::ERROR_FILE_NOT_EXIST);
         }
 
         if ($dst_width >= $src_width && $dst_height >= $src_height) {
