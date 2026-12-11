@@ -293,7 +293,10 @@ class WebserviceSpecificManagementBookingsCore Extends ObjectModel implements We
             case 'GET':
             case 'HEAD':
                 if (isset($this->wsObject->urlSegment[1]) && $this->wsObject->urlSegment[1]) {
-                    $this->getBookingDetails($this->wsObject->urlSegment[1]);
+                    // same rule as the bookings list: guest, price and message data only with display=full
+                    $fullDetails = isset($this->wsObject->urlFragments['display'])
+                        && $this->wsObject->urlFragments['display'] === 'full';
+                    $this->getBookingDetails($this->wsObject->urlSegment[1], $fullDetails);
                     $this->renderResponse();
                 } else if (isset($this->wsObject->urlFragments['schema'])) {
                     if ($this->outputType != 'json')  {
@@ -3812,9 +3815,14 @@ class WebserviceSpecificManagementBookingsCore Extends ObjectModel implements We
     }
 
     /**
-     * Used to get the booking details for the  GET, POST and PUT request.
+     * Used to get the booking details for the GET, POST and PUT request.
+     *
+     * @param int $idBooking id_order
+     * @param bool $fullDetails false: only the booking header (no guest, price, cart rule, message or room data)
+     *
+     * @return bool
      */
-    public function getBookingDetails($idBooking)
+    public function getBookingDetails($idBooking, $fullDetails = true)
     {
         $objOrder = new Order($idBooking);
         if (!Validate::isLoadedObject($objOrder)) {
@@ -3837,6 +3845,11 @@ class WebserviceSpecificManagementBookingsCore Extends ObjectModel implements We
             $params['source'] = $objOrder->source;
             $params['booking_date'] = $objOrder->date_add;
             $params['id_language'] = (int) $objOrder->id_lang;
+            if (!$fullDetails) {
+                $this->output['booking'] = $params;
+
+                return true;
+            }
             $assoc = array();
             $customerDetails = array(
                 'id_customer' => (int) $objCustomer->id,
