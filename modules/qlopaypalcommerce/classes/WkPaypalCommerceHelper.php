@@ -291,11 +291,30 @@ class WkPaypalCommerceHelper
      * @param  mixed $logMsg
      * @return bool
      */
+    /**
+     * Appends a line to log/<type>.log. Control characters (line breaks) of the message are replaced so that one
+     * call is always one record; a log over 5 MB is moved to <type>.1.log (one previous file is kept).
+     *
+     * @param string $logType
+     * @param string $logMsg
+     * @param bool $newLine
+     *
+     * @return bool
+     */
     public static function logMsg($logType, $logMsg, $newLine = false)
     {
-        $file = fopen(dirname(__FILE__).'/../log/'.$logType.'.log', 'a');
+        $logName = dirname(__FILE__).'/../log/'.preg_replace('/[^a-z0-9_]/i', '', $logType);
+        $logFile = $logName.'.log';
+        if (@filesize($logFile) > 5242880) {
+            // keep the .log extension: log files are denied by modules/.htaccess
+            @rename($logFile, $logName.'.1.log');
+        }
+        $file = fopen($logFile, 'a');
+        if (!$file) {
+            return false;
+        }
         $error_msg = $newLine ? "\r\n\n" : "\n";
-        $error_msg .= date('d-m-Y H:i:s').'  ----  '.$logMsg;
+        $error_msg .= date('d-m-Y H:i:s').'  ----  '.preg_replace('/[\x00-\x1F\x7F]+/', ' ', (string) $logMsg);
         fwrite($file, $error_msg);
         fclose($file);
         return true;

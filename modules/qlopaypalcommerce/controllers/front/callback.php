@@ -35,11 +35,11 @@ class QloPaypalCommerceCallbackModuleFrontController extends ModuleFrontControll
         $payload = array();
 
         if ($headers) {
-            $payload['transmission_id'] = $headers['PAYPAL-TRANSMISSION-ID'];
-            $payload['cert_url'] = $headers['PAYPAL-CERT-URL'];
-            $payload['transmission_time'] = $headers['PAYPAL-TRANSMISSION-TIME'];
-            $payload['auth_algo'] = $headers['PAYPAL-AUTH-ALGO'];
-            $payload['transmission_sig'] = $headers['PAYPAL-TRANSMISSION-SIG'];
+            $payload['transmission_id'] = isset($headers['PAYPAL-TRANSMISSION-ID']) ? $headers['PAYPAL-TRANSMISSION-ID'] : null;
+            $payload['cert_url'] = isset($headers['PAYPAL-CERT-URL']) ? $headers['PAYPAL-CERT-URL'] : null;
+            $payload['transmission_time'] = isset($headers['PAYPAL-TRANSMISSION-TIME']) ? $headers['PAYPAL-TRANSMISSION-TIME'] : null;
+            $payload['auth_algo'] = isset($headers['PAYPAL-AUTH-ALGO']) ? $headers['PAYPAL-AUTH-ALGO'] : null;
+            $payload['transmission_sig'] = isset($headers['PAYPAL-TRANSMISSION-SIG']) ? $headers['PAYPAL-TRANSMISSION-SIG'] : null;
             $payload['webhook_id'] = Configuration::get('WK_PAYPAL_COMMERCE_LIVE_WEBHOOK_ID');
         }
 
@@ -50,18 +50,19 @@ class QloPaypalCommerceCallbackModuleFrontController extends ModuleFrontControll
         if ($payload) {
             WkPaypalCommerceHelper::logMsg('webhook', 'Webhook initiated...', true);
             WkPaypalCommerceHelper::logMsg('webhook', 'Environment: '. Configuration::get('WK_PAYPAL_COMMERCE_PAYMENT_MODE'));
-            WkPaypalCommerceHelper::logMsg('webhook', 'Webhook payload data: ');
-            WkPaypalCommerceHelper::logMsg('webhook', json_encode($payload));
+            // the request is not verified yet: log only its event type and transmission id, never the body
+            $eventType = (isset($payload['webhook_event']['event_type']) && is_string($payload['webhook_event']['event_type'])) ? $payload['webhook_event']['event_type'] : '';
+            WkPaypalCommerceHelper::logMsg('webhook', 'Event: '.Tools::substr($eventType, 0, 64).', transmission id: '.Tools::substr((string) $payload['transmission_id'], 0, 64));
             WkPaypalCommerceHelper::logMsg('webhook', 'Validating webhook signature...');
 
             $validateSig = WkPaypalCommerceHelper::validateWebhookSig($payload);
+            $isVerified = isset($validateSig['verification_status']) && $validateSig['verification_status'] == 'SUCCESS';
 
-            WkPaypalCommerceHelper::logMsg('webhook', 'Webhook respose data: ');
-            WkPaypalCommerceHelper::logMsg('webhook', json_encode($validateSig));
+            WkPaypalCommerceHelper::logMsg('webhook', 'Signature verification: '.($isVerified ? 'SUCCESS' : 'FAILED'));
 
-            if (isset($validateSig['verification_status'])
-                && $validateSig['verification_status'] == 'SUCCESS'
-            ) {
+            if ($isVerified) {
+                WkPaypalCommerceHelper::logMsg('webhook', 'Webhook payload data: ');
+                WkPaypalCommerceHelper::logMsg('webhook', json_encode($payload));
                 $eventData = json_decode($json, true);
                 $objWebhook = new WkPaypalCommerceWebhook();
                 switch ($eventData['event_type']) {
