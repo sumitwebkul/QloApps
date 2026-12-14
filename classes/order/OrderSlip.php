@@ -615,6 +615,15 @@ class OrderSlipCore extends ObjectModel
             return false;
         }
 
+        // Mark the credit slip as redeemed in one query so that only one request can redeem it
+        $db = Db::getInstance();
+        if (!$db->execute(
+            'UPDATE `'._DB_PREFIX_.'order_slip` SET `redeem_status` = '.(int) self::REDEEM_STATUS_REDEEMED.'
+            WHERE `id_order_slip` = '.(int) $this->id.' AND `redeem_status` = '.(int) self::REDEEM_STATUS_ACTIVE
+        ) || (int) $db->Affected_Rows() !== 1) {
+            return false;
+        }
+
         $context = Context::getContext();
         $objCartRule = new CartRule();
         $languages = Language::getLanguages();
@@ -644,6 +653,12 @@ class OrderSlipCore extends ObjectModel
         $objCartRule->reduction_currency = $objOrder->id_currency;
 
         if (!$objCartRule->save()) {
+            // the voucher could not be created, so the credit slip can be redeemed again
+            $db->execute(
+                'UPDATE `'._DB_PREFIX_.'order_slip` SET `redeem_status` = '.(int) self::REDEEM_STATUS_ACTIVE.'
+                WHERE `id_order_slip` = '.(int) $this->id
+            );
+
             return false;
         }
 
