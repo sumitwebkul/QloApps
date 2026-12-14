@@ -317,7 +317,10 @@ class QhrHotelReview extends ObjectModel
         if (is_array($files) && count($files)) {
             foreach ($files as $key => $file) {
                 $ext = pathinfo($file['rename'], PATHINFO_EXTENSION);
-                if (!in_array($ext, $allowedExtensions, true)) {
+                if (!in_array($ext, $allowedExtensions, true)
+                    || $file['error']
+                    || !ImageManager::isRealImage($file['tmp_name'], $file['mime'], array('image/jpg', 'image/jpeg', 'image/pjpeg', 'image/png', 'image/x-png'))
+                ) {
                     continue;
                 }
                 $dir = _PS_MODULE_DIR_.'qlohotelreview/views/img/review/'.Image::getImgFolderStatic($this->id);

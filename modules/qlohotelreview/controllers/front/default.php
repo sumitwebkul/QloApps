@@ -94,7 +94,7 @@ class QloHotelReviewDefaultModuleFrontController extends ModuleFrontController
         }
 
         if (is_array($_FILES) && array_key_exists('images', $_FILES)) {
-            if (count($_FILES['images']['name']) > $maxImages) {
+            if (is_array($_FILES['images']['name']) && count($_FILES['images']['name']) > $maxImages) {
                 $errors['general'][] = sprintf(
                     $objModule->l('Please upload a maximum of %d images.', 'default'),
                     $maxImages
@@ -104,10 +104,39 @@ class QloHotelReviewDefaultModuleFrontController extends ModuleFrontController
 
         if (is_array($_FILES) && array_key_exists('images', $_FILES) ) {
             $allowedExtensions = array('jpg', 'png', 'jpeg',);
-            foreach ($_FILES['images']['name'] as $key => $imageName) {
-                $extension = Tools::strtolower(pathinfo($imageName, PATHINFO_EXTENSION));
-                if (!in_array($extension, $allowedExtensions)) {
-                    $errors['general'][] = $objModule->l('Only images with the following extensions are allowed: jpg, jpeg, png','default');
+            $allowedMimeTypes = array('image/jpg', 'image/jpeg', 'image/pjpeg', 'image/png', 'image/x-png');
+            // maximum size of an image, from the image upload limit of the shop (in MB)
+            $maxImageSize = (int) Configuration::get('PS_LIMIT_UPLOAD_IMAGE_VALUE') * 1024 * 1024;
+            if ($maxImageSize <= 0) {
+                $maxImageSize = (int) Tools::getMaxUploadSize();
+            }
+            if (!is_array($_FILES['images']['name'])) {
+                $errors['general'][] = $objModule->l('Invalid images uploaded.', 'default');
+            } else {
+                foreach ($_FILES['images']['name'] as $key => $imageName) {
+                    // empty file field
+                    if (isset($_FILES['images']['error'][$key]) && $_FILES['images']['error'][$key] == UPLOAD_ERR_NO_FILE) {
+                        continue;
+                    }
+                    $extension = Tools::strtolower(pathinfo($imageName, PATHINFO_EXTENSION));
+                    if (!in_array($extension, $allowedExtensions)) {
+                        $errors['general'][] = $objModule->l('Only images with the following extensions are allowed: jpg, jpeg, png','default');
+                    } elseif (!empty($_FILES['images']['error'][$key])) {
+                        $errors['general'][] = $objModule->l('An error occurred while uploading the image.', 'default');
+                    } elseif ($maxImageSize > 0 && (int) $_FILES['images']['size'][$key] > $maxImageSize) {
+                        $errors['general'][] = sprintf(
+                            $objModule->l('The image is too large. Maximum allowed size is %d MB.', 'default'),
+                            $maxImageSize / (1024 * 1024)
+                        );
+                    } elseif (!is_uploaded_file($_FILES['images']['tmp_name'][$key])
+                        || !ImageManager::isRealImage(
+                            $_FILES['images']['tmp_name'][$key],
+                            $_FILES['images']['type'][$key],
+                            $allowedMimeTypes
+                        )
+                    ) {
+                        $errors['general'][] = $objModule->l('Only images with the following extensions are allowed: jpg, jpeg, png','default');
+                    }
                 }
             }
         }
