@@ -51,15 +51,12 @@ class GuestTrackingControllerCore extends FrontController
             // These lines are here for retrocompatibility with old theme
             $idOrder = Tools::getValue('id_order');
             $order_collection = array();
+            // Only the order reference is accepted, the numeric id of an order is not used to find the order
+            if (is_numeric($idOrder)) {
+                $idOrder = '';
+            }
             if ($idOrder) {
-                if (is_numeric($idOrder)) {
-                    $order = new Order((int)$idOrder);
-                    if (Validate::isLoadedObject($order)) {
-                        $order_collection = Order::getByReference($order->reference);
-                    }
-                } else {
-                    $order_collection = Order::getByReference($idOrder);
-                }
+                $order_collection = Order::getByReference($idOrder);
             }
 
             // Get order reference, ignore package reference (after the #, on the order reference)
